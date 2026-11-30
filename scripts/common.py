@@ -221,6 +221,24 @@ else:  # Windows
     ]
 
 
+def _find_steam_blender_windows():
+    """Read Steam's Blender install location, including custom library drives."""
+    import winreg
+
+    app_key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 365670"
+    for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, app_key, 0, winreg.KEY_QUERY_VALUE | view) as key:
+                location, _ = winreg.QueryValueEx(key, "InstallLocation")
+        except OSError:
+            continue
+        if isinstance(location, str) and os.path.isabs(location):
+            exe = os.path.join(location, "blender.exe")
+            if os.path.isfile(exe):
+                return exe
+    return None
+
+
 def find_blender():
     """Find Blender executable. Returns path or None."""
     for p in BLENDER_PATHS:
@@ -235,6 +253,8 @@ def find_blender():
                 return result.stdout.strip().split("\n")[0]
         except Exception:
             pass
+    if _SYSTEM == "Windows":
+        return _find_steam_blender_windows()
     return None
 
 

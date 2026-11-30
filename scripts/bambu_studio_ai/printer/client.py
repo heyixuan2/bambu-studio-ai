@@ -85,7 +85,7 @@ class ReportCollector:
         """Merge the ``print`` section of each report until a full one has arrived."""
         self.feed(message.payload)
 
-    def feed(self, payload: bytes) -> None:
+    def feed(self, payload: bytes | bytearray) -> None:
         """Process one raw MQTT payload."""
         try:
             document: object = json.loads(payload)
