@@ -113,6 +113,8 @@ AI     检测到打印开始。每 30 分钟给你一次进度，卡住或温度
 
 ## 三步开始
 
+想先不装 Python 依赖直接体验搜索、参数化建模、7 项可打印性检查与预览链路？可以先[在浏览器里试跑 Bambu Studio AI](https://socialistic.ai/zh/skill/bambu-studio-ai-cf57a2?utm_source=github&utm_medium=readme&utm_campaign=20261204-3d-modeling-social-skills&utm_content=hyperlink)（纯 CPU 步骤免本地配置）。
+
 **1. 把 skill 装进你的 AI 助手**
 
 ```bash
