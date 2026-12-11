@@ -134,6 +134,8 @@ Works with the agent you already use and reads your printer's status over **your
 
 ## Get Started
 
+Want to test the search, parametric CAD, 7-check printability analysis, and preview flow before installing locally? [Run Bambu Studio AI in your browser](https://socialistic.ai/en/skill/bambu-studio-ai-cf57a2?utm_source=github&utm_medium=readme&utm_campaign=20261204-3d-modeling-social-skills&utm_content=hyperlink) (CPU-only steps, no Python setup required).
+
 **1 · Add the Skill.** It detects the agents you have installed and puts the skill where each one
 looks. Add `-g` for all projects, or see the [manual install](#install-details).
 
