@@ -1,0 +1,17 @@
+{
+  "source": "Modeled on https://docs.meshy.ai/api/v2/text-to-3d.md",
+  "status": 200,
+  "body": {
+    "id": "018a210d-8ba4-705c-b111-1f1776f7f579",
+    "type": "text-to-3d",
+    "status": "SUCCEEDED",
+    "progress": 100,
+    "task_error": null,
+    "output": {
+      "model_urls": {
+        "glb": "https://assets.meshy.ai/abc/tasks/018a210d-8ba4-705c-b111-1f1776f7f579/output/model.glb?Expires=1758400000&Signature=x",
+        "stl": "https://assets.meshy.ai/abc/tasks/018a210d-8ba4-705c-b111-1f1776f7f579/output/model.stl?Expires=1758400000&Signature=x"
+      }
+    }
+  }
+}

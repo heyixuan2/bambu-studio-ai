@@ -1,0 +1,12 @@
+{
+  "source": "Modeled on https://docs.meshy.ai/api/v2/text-to-3d.md",
+  "status": 202,
+  "body": {
+    "id": "018a210d-8ba4-705c-b111-1f1776f7f579",
+    "type": "text-to-3d",
+    "status": "PENDING",
+    "progress": 0,
+    "output": null,
+    "result": "018a210d-8ba4-705c-b111-1f1776f7f579"
+  }
+}
