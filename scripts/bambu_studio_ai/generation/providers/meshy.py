@@ -2,7 +2,7 @@
 
 - POST ``/openapi/v2/text-to-3d`` or ``/openapi/v2/image-to-3d`` generates a mesh,
   with optional texture, in one task. Local images are sent as data URIs.
-- POST ``/openapi/v2/retexture`` textures a resumed legacy preview;
+- The deprecated ``mode: refine`` on Text-to-3D resumes a legacy preview until March 15, 2027;
   POST ``/openapi/v2/convert`` converts an existing task when a format is missing.
 - GET ``/openapi/v2/tasks/{id}`` reads any of these tasks, including older tasks.
   Finished tasks list download URLs by format in ``output.model_urls``.
@@ -26,6 +26,7 @@ from bambu_studio_ai.generation.providers.base import (
     TaskStatus,
 )
 from bambu_studio_ai.generation.providers.outputs import fetch_listed_output
+from common import __version__
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -65,7 +66,7 @@ class MeshyProvider:
         """Create a client using ``api_key`` (sent only in the Authorization header)."""
         self._headers = {
             "Authorization": f"Bearer {api_key}",
-            "User-Agent": "bambu-studio-ai/2.0.0",
+            "User-Agent": f"bambu-studio-ai/{__version__}",
         }
         self._http = http
 
@@ -99,10 +100,10 @@ class MeshyProvider:
             "image_url": image_url,
             "ai_model": request.model or DEFAULT_MODEL,
             "should_texture": request.texture,
+            "target_formats": list(dict.fromkeys(("glb", "stl", "obj", request.output_format))),
         }
         if request.texture:
             body["texture_model"] = DEFAULT_TEXTURE_MODEL
-        _add_target_formats(body, request.output_format)
         return TaskRef(self.name, "image", (self._create("v2/image-to-3d", body),))
 
     def poll(self, ref: TaskRef) -> TaskStatus:
@@ -129,7 +130,7 @@ class MeshyProvider:
                 key=f"{ref.token}>refine",
                 action="refine",
                 source=ref,
-                description="Meshy texture step (Retexture, 10 credits)",
+                description="Meshy texture step (legacy refine, 10 credits)",
             )
         if output_format != "glb" and output_format not in status.outputs and ref.kind != "convert":
             return FollowUp(
@@ -141,14 +142,14 @@ class MeshyProvider:
         return None
 
     def start_follow_up(self, step: FollowUp) -> TaskRef:
-        """Start the Retexture or conversion task."""
+        """Start the legacy refine or conversion task."""
         source_id = step.source.primary_id
         if step.action == "refine":
             body: dict[str, Any] = {
-                "input_task_id": source_id,
-                "texture_model": DEFAULT_TEXTURE_MODEL,
+                "mode": "refine",
+                "preview_task_id": source_id,
             }
-            return TaskRef(self.name, "refine", (self._create("v2/retexture", body),))
+            return TaskRef(self.name, "refine", (self._create("v2/text-to-3d", body),))
         if step.action.startswith("convert:"):
             target = step.action.split(":", 1)[1]
             body = {"input_task_id": source_id, "target_formats": [target]}

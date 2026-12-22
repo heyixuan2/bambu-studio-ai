@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from common import __version__
+
 from bambu_studio_ai.generation import scale
 from bambu_studio_ai.generation.errors import InputError, ProviderError
 from bambu_studio_ai.generation.inputs import load_image
@@ -18,7 +20,6 @@ from generation_fakes import assert_same_model_stood_up, FakeClock, FakeSession,
 T2 = "https://api.meshy.ai/openapi/v2/text-to-3d"
 I2 = "https://api.meshy.ai/openapi/v2/image-to-3d"
 TASKS = "https://api.meshy.ai/openapi/v2/tasks"
-RETEXTURE = "https://api.meshy.ai/openapi/v2/retexture"
 CONVERT = "https://api.meshy.ai/openapi/v2/convert"
 TEXT = fixture("meshy/create_text")[1]["id"]
 PREVIEW = fixture("meshy/preview_succeeded")[1]["id"]
@@ -53,7 +54,8 @@ def test_text_runs_once_and_keeps_the_textured_glb(tmp_path):
     # The prompt goes out exactly as written: no rewriting, no art_style.
     assert submit.json == {"prompt": "a fireplace mantel", "ai_model": "latest", "should_texture": True,
                            "texture_model": "meshy-7"}
-    assert submit.kwargs["headers"] == {"Authorization": "Bearer msy_secret", "User-Agent": "bambu-studio-ai/2.0.0"}
+    assert submit.kwargs["headers"] == {
+        "Authorization": "Bearer msy_secret", "User-Agent": f"bambu-studio-ai/{__version__}"}
     assert result.status == "succeeded"
     assert result.task_id == f"meshy:text:{TEXT}"
     assert result.has_texture is True
@@ -61,17 +63,18 @@ def test_text_runs_once_and_keeps_the_textured_glb(tmp_path):
     assert_same_model_stood_up(result.output_file, model)
 
 
-def test_resuming_legacy_preview_can_start_retexture(tmp_path):
+def test_resuming_legacy_preview_can_start_refine(tmp_path):
+    status, body = fixture("meshy/retexture_succeeded")
     session = (FakeSession()
                .on("GET", f"{TASKS}/{PREVIEW}", "meshy/preview_pending", "meshy/preview_in_progress",
                    "meshy/preview_succeeded")
-               .on("POST", RETEXTURE, "meshy/create_retexture")
-               .on("GET", f"{TASKS}/{REFINE}", "meshy/retexture_succeeded")
+               .on("POST", T2, (200, {"result": REFINE}))
+               .on("GET", f"{TASKS}/{REFINE}", (status, {**body, "type": "text-to-3d-refine"}))
                .on("GET", asset(REFINE, "glb"), make_glb(tmp_path / "src.glb")))
     result = generator(session, tmp_path).complete(
         TaskRef.parse(f"meshy:text:{PREVIEW}"), output_format="glb", texture=True, height_mm=None,
         timeout_s=60)
-    assert session.posts()[0].json == {"input_task_id": PREVIEW, "texture_model": "meshy-7"}
+    assert session.posts()[0].json == {"mode": "refine", "preview_task_id": PREVIEW}
     assert result.task_id == f"meshy:refine:{REFINE}"
     assert result.has_texture is True
 
@@ -157,6 +160,7 @@ def test_local_image_is_sent_as_a_data_uri(tmp_path):
     assert base64.b64decode(body["image_url"][len(prefix):]) == png
     assert body["should_texture"] is True
     assert body["texture_model"] == "meshy-7"
+    assert body["target_formats"] == ["glb", "stl", "obj"]
     assert "prompt" not in body and "texture_prompt" not in body  # Meshy image-to-3D has no prompt
     assert ref.token == f"meshy:image:{IMAGE}"
     assert session.posts("/files") == []  # there is no Meshy upload endpoint
@@ -183,7 +187,7 @@ def test_image_url_is_passed_through(tmp_path):
         GenerationRequest(prompt=None, image=load_image("https://example.com/cat.jpg"),
                           model="meshy-6-lite", texture=False, output_format="3mf"))
     assert session.posts()[0].json == {"image_url": "https://example.com/cat.jpg", "ai_model": "meshy-6-lite",
-                                       "should_texture": False, "target_formats": ["glb", "3mf"]}
+                                       "should_texture": False, "target_formats": ["glb", "stl", "obj", "3mf"]}
 
 
 def test_webp_is_rejected_before_any_request(tmp_path):
