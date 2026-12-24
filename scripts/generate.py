@@ -267,7 +267,7 @@ def add_output_options(parser):
                         help="scale the model so its height (Z, as Bambu Studio imports it) is MM; "
                              "without it the provider's size is kept")
     parser.add_argument("--no-texture", action="store_true",
-                        help="skip the texture (cheaper; e.g. Meshy skips its 10-credit refine step)")
+                        help="generate the mesh without texture (can cost fewer credits)")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, metavar="SECONDS",
                         help=f"how long to wait (default {DEFAULT_TIMEOUT_S:.0f}); the task keeps "
                              "running after that and can be resumed with download")
@@ -289,7 +289,7 @@ def build_parser():
             command.add_argument("image", help="PNG/JPEG/WebP path or http(s) URL (max 20 MB)")
             command.add_argument("--prompt", help="optional guidance; only Rodin uses it for images")
         command.add_argument("--provider", help=f"one of {', '.join(PROVIDER_NAMES)} (default: config)")
-        command.add_argument("--model", help="provider model/tier, e.g. meshy-6, v3.0-20250812, "
+        command.add_argument("--model", help="provider model/tier, e.g. latest, v3.0-20250812, "
                                              "Gen-2.5-High (default: the provider's current one)")
         command.add_argument("--wait", action="store_true", help="wait for the model and download it")
         add_output_options(command)
