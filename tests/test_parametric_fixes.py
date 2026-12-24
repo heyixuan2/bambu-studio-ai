@@ -28,6 +28,20 @@ def test_clockwise_polygon_extrudes_to_a_solid(tmp_path):
     assert trimesh.load(out).volume == pytest.approx(500, rel=1e-6)
 
 
+@pytest.mark.parametrize("op", [{"type": "extrude", "height": 5}, {"type": "revolve", "segments": 64}])
+def test_csg_outline_winding_does_not_change_the_solid(tmp_path, op):
+    outline = [[1, 0], [10, 0], [10, 10], [1, 10]]
+    volumes = []
+    for name, polygon in (("ccw", outline), ("cw", outline[::-1])):
+        spec, out = tmp_path / f"{name}.json", tmp_path / f"{name}.stl"
+        spec.write_text(json.dumps({"ops": [{"id": "part", "polygon": polygon, **op}]}))
+        r = _run("csg", str(spec), "-o", str(out))
+        assert r.returncode == 0, r.stderr
+        volumes.append(trimesh.load(out).volume)
+    assert volumes[0] > 0
+    assert volumes[1] == pytest.approx(volumes[0], rel=1e-6)
+
+
 def test_empty_result_fails_and_writes_nothing(tmp_path):
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"ops": [

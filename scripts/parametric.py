@@ -116,6 +116,11 @@ def cmd_sphere(args):
     return _export(m, _default_output(args, "sphere.stl"))
 
 
+def _filled_outline(points):
+    """Fill an outline wound either way: clockwise is dropped by default, and manifold3d 4 has no FillRule."""
+    return m3d.CrossSection([points]) + m3d.CrossSection([points[::-1]])
+
+
 def cmd_extrude(args):
     """Extrude a 2D polygon (JSON array of [x,y] points) into 3D."""
     if args.polygon_file:
@@ -123,9 +128,7 @@ def cmd_extrude(args):
             points = json.load(f)
     else:
         points = json.loads(args.polygon)
-    # NonZero fill: a clockwise outline is still a solid (the default Positive rule drops it).
-    cs = m3d.CrossSection([points], m3d.FillRule.NonZero)
-    m = m3d.Manifold.extrude(cs, args.height)
+    m = m3d.Manifold.extrude(_filled_outline(points), args.height)
     return _export(m, _default_output(args, "extrude.stl"))
 
 
@@ -252,12 +255,9 @@ def _build_primitive(op: dict) -> m3d.Manifold:
         m = m3d.Manifold.cylinder(op["height"], op["radius"], r_top, segments)
     elif t == "sphere":
         m = m3d.Manifold.sphere(op["radius"], segments)
-    elif t == "extrude":
-        cs = m3d.CrossSection([op["polygon"]], m3d.FillRule.NonZero)
-        m = m3d.Manifold.extrude(cs, op["height"])
-    elif t == "revolve":
-        cs = m3d.CrossSection([op["polygon"]], m3d.FillRule.NonZero)
-        m = m3d.Manifold.revolve(cs, op.get("segments", 0))
+    elif t in ("extrude", "revolve"):
+        cs = _filled_outline(op["polygon"])
+        m = cs.extrude(op["height"]) if t == "extrude" else cs.revolve(op.get("segments", 0))
     else:
         raise ValueError(f"Unknown primitive type: {t}")
 
