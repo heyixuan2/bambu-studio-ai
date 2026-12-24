@@ -30,7 +30,8 @@ on 2026-12-19. Prices change; re-check the linked pages before quoting them to a
   answers 401 for every path without a key, so v3 routes are confirmed by the docs only.
 - **Meshy generates textured GLBs in one task.** The CLI sets `should_texture: false` for
   `--no-texture`, STL, 3MF and OBJ. Existing task tokens still work: an older text preview
-  awaiting texture uses `POST /openapi/v2/retexture` when resumed for a textured GLB.
+  awaiting texture resumes with `mode: "refine"` on `POST /openapi/v2/text-to-3d`, which Meshy
+  stops accepting on 2027-03-15 ([deprecations](https://docs.meshy.ai/api/deprecations)).
 - **Rodin needs `tier` on every request.** Without it Rodin falls back to the legacy Gen-1 `Regular` tier.
 - **Model sizes are arbitrary.** None of the three returns millimetres by default; pass
   `--height MM`. Bambu Studio 2.7 reads GLB coordinates as millimetres with Z up and does not
