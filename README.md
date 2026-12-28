@@ -25,6 +25,7 @@
 [![OpenAI Codex](https://img.shields.io/badge/OpenAI_Codex-060E1B?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIuMjgyIDkuODIxYTUuOTg1IDUuOTg1IDAgMCAwLS41MTYtNC45MSA2LjA0NiA2LjA0NiAwIDAgMC02LjUxLTIuOUE2LjA2NSA2LjA2NSAwIDAgMCAxMS43MDggMGE2LjA2IDYuMDYgMCAwIDAtNS43OSA0LjIgNS45ODggNS45ODggMCAwIDAtNC4wMDUgMi45MDIgNi4wNTMgNi4wNTMgMCAwIDAgLjc0OCA3LjA5NyA1Ljk4IDUuOTggMCAwIDAgLjUxIDQuOTExIDYuMDUxIDYuMDUxIDAgMCAwIDYuNTE1IDIuOUE1Ljk4NSA1Ljk4NSAwIDAgMCAxMy4yNiAyNGE2LjA1NiA2LjA1NiAwIDAgMCA1Ljc3Mi00LjIwNiA1Ljk5IDUuOTkgMCAwIDAgMy45OTctMi45IDYuMDU2IDYuMDU2IDAgMCAwLS43NDctNy4wNzN6TTEzLjI2IDIyLjQzYTQuNDc2IDQuNDc2IDAgMCAxLTIuODc2LTEuMDRsLjE0MS0uMDgxIDQuNzc5LTIuNzU4YS43OTUuNzk1IDAgMCAwIC4zOTItLjY4MXYtNi43MzdsMi4wMiAxLjE2OGEuMDcxLjA3MSAwIDAgMSAuMDM4LjA1MnY1LjU4M2E0LjUwNCA0LjUwNCAwIDAgMS00LjQ5NCA0LjQ5NHpNMy42IDE4LjMwNGE0LjQ3IDQuNDcgMCAwIDEtLjUzNS0zLjAxNGwuMTQyLjA4NSA0Ljc4MyAyLjc1OWEuNzcxLjc3MSAwIDAgMCAuNzggMGw1Ljg0My0zLjM2OXYyLjMzMmEuMDguMDggMCAwIDEtLjAzMy4wNjJMOS43NCAxOS45NWE0LjUgNC41IDAgMCAxLTYuMTQtMS42NDZ6TTIuMzQgNy44OTZhNC40ODUgNC40ODUgMCAwIDEgMi4zNjYtMS45NzNWMTEuNmEuNzY2Ljc2NiAwIDAgMCAuMzg4LjY3Nmw1LjgxNSAzLjM1NS0yLjAyIDEuMTY4YS4wNzYuMDc2IDAgMCAxLS4wNzEgMGwtNC44My0yLjc4NkE0LjUwNCA0LjUwNCAwIDAgMSAyLjM0IDcuODcyem0xNi41OTcgMy44NTVsLTUuODMzLTMuMzg3TDE1LjExOSA3LjJhLjA3Ni4wNzYgMCAwIDEgLjA3MSAwbDQuODMgMi43OTFhNC40OTQgNC40OTQgMCAwIDEtLjY3NiA4LjEwNXYtNS42NzhhLjc5Ljc5IDAgMCAwLS40MDctLjY2N3ptMi4wMS0zLjAyM2wtLjE0MS0uMDg1LTQuNzc0LTIuNzgyYS43NzYuNzc2IDAgMCAwLS43NzYgMEw5LjQwOSA5LjIzVjYuODk3YS4wNjYuMDY2IDAgMCAxIC4wMjgtLjA2MWw0LjgzLTIuNzg3YTQuNSA0LjUgMCAwIDEgNi42OCA0LjY2em0tMTIuNjQgNC4xMzVsLTIuMDItMS4xNjRhLjA4LjA4IDAgMCAxLS4wMzgtLjA1N1Y2LjA3NWE0LjUgNC41IDAgMCAxIDcuMzc1LTMuNDUzbC0uMTQyLjA4TDguNzA0IDUuNDZhLjc5NS43OTUgMCAwIDAtLjM5My42ODF6bTEuMDk3LTIuMzY1bDIuNjAyLTEuNSAyLjYwNyAxLjV2Mi45OTlsLTIuNTk3IDEuNS0yLjYwNy0xLjV6Ii8+PC9zdmc+)](#get-started)
 [![Cursor](https://img.shields.io/badge/Cursor-060E1B?style=for-the-badge&logo=cursor&logoColor=white)](#get-started)
 [![Gemini CLI](https://img.shields.io/badge/Gemini_CLI-060E1B?style=for-the-badge&logo=googlegemini&logoColor=white)](#get-started)
+[![Antigravity](https://img.shields.io/badge/Antigravity-060E1B?style=for-the-badge)](#get-started)
 [![GitHub Copilot](https://img.shields.io/badge/GitHub_Copilot-060E1B?style=for-the-badge&logo=githubcopilot&logoColor=white)](#get-started)
 [![+ 60 more](https://img.shields.io/badge/%2B_60_more-00AE42?style=for-the-badge&labelColor=060E1B)](#install-details)
 
@@ -163,6 +164,7 @@ status, say *"set up my Bambu printer"* and the agent walks you through it in ab
 | *"Design a 60×40×30 mm electronics box with a lid"* | *"Scale this to 12 cm and check it fits my A1 Mini"* | *"Is my print done?"* |
 | *"Turn this photo into a 3D print, in full color"* | *"Make this model 4 colors for my AMS Lite"* | *"Watch this print and tell me if anything goes wrong"* |
 | *"Find me a good cable organizer on MakerWorld"* | *"Is this OK to print in ABS on a P1S?"* | *"How long is left? What's the nozzle temperature?"* |
+| *"Model a wall bracket for a 32 mm pipe"* | *"How long will this take, and how much filament?"* | *"Tell me when the print starts"* |
 
 <br>
 
@@ -183,6 +185,7 @@ them.
 | Printability | `analyze.py` | Seven checks with a published score, tiered repair, auto-orientation, reported unit assumptions |
 | Multi-color | `colorize` | Texture → painted Bambu Studio project, up to 8 AMS colors, nearest Bambu filament by CIEDE2000 |
 | Preview | `preview.py` | PNG and 360° turntable GIF via Blender, Bambu Studio or a built-in renderer; size check |
+| Slicing | `slice.py` | Print time, filament use and a sliced 3MF from Bambu Studio's own engine and printer profiles |
 | Printer | `bambu.py` | Status, progress and AMS filaments (read-only), open in Bambu Studio |
 | Monitoring | `monitor.py` | Waits for the print to start, progress reports, pause / error / HMS / stall alerts |
 | Setup | `configure.py`, `doctor.py` | Settings and secrets without editing JSON, dependency diagnostics |
@@ -209,7 +212,7 @@ them.
 
 </div>
 
-All 13 Bambu Lab models in Bambu Studio's own printer profiles, from the A1 Mini to the H2D Pro, with build volumes, temperature limits and material compatibility built in ([specs](references/model-specs.md)). **Runs on** macOS, Linux and Windows with Python 3.10+.
+13 Bambu Lab models, with build volumes, temperature limits and material compatibility taken from Bambu Studio's own data ([specs](references/model-specs.md)). The newer H3C and P3C aren't supported yet. **Runs on** macOS, Linux and Windows with Python 3.10+.
 Optional tools unlock more:
 
 | Tool | Unlocks | Install |
@@ -218,6 +221,15 @@ Optional tools unlock more:
 | [Blender 4+](https://www.blender.org/download/) | Nicer preview renders and turntable GIFs | macOS `brew install --cask blender` · Linux `snap install blender --classic` · Windows installer |
 | An AI provider key | Text-to-3D and image-to-3D | Meshy, Tripo or Rodin ([setup](references/setup.md#3-ai-generation-optional)) |
 | `pymeshlab` | Heavier mesh repair | `pip install pymeshlab` |
+
+<br>
+
+## What's Next
+
+**v4** is being built on the [`v4` branch](https://github.com/heyixuan2/bambu-studio-ai/tree/v4), with one goal: parts that print right the first
+time on Bambu Lab printers. Working there today: the agent sets layer height, walls, infill,
+supports and the build plate, and hands you a file that opens in Bambu Studio already sliced, with
+the Print button ready. `main` stays on v3 until v4 is finished.
 
 <br>
 
@@ -250,6 +262,7 @@ git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bamb
 | OpenAI Codex | `~/.codex/skills/` | `.agents/skills/` |
 | Cursor | `~/.cursor/skills/` | `.agents/skills/` |
 | Gemini CLI | `~/.gemini/skills/` | `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` | `.agents/skills/` |
 | GitHub Copilot | `~/.copilot/skills/` | `.agents/skills/` |
 | OpenCode | `~/.config/opencode/skills/` | `.agents/skills/` |
 | Windsurf | `~/.codeium/windsurf/skills/` | `.windsurf/skills/` |
@@ -258,8 +271,9 @@ git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bamb
 | OpenClaw | `~/.openclaw/skills/` | `skills/` |
 
 `.agents/skills/` is shared by most agents, so one project-level clone there covers Codex, Cursor,
-Gemini CLI, Copilot, OpenCode, Cline and Amp at once. Update with `npx skills update bambu-studio-ai`
-or `git pull`. Your settings live outside the skill folder, so updates never touch them.
+Gemini CLI, Antigravity, Copilot, OpenCode, Cline and Amp at once. Update with
+`npx skills update bambu-studio-ai` or `git pull`. Your settings live outside the skill folder, so
+updates never touch them.
 
 </details>
 
@@ -295,6 +309,7 @@ python3 scripts/search.py "vase" --limit 3
 python3 scripts/parametric.py enclosure --width 60 --depth 40 --height 30 --wall 2 --lid -o box.stl
 python3 scripts/analyze.py box.stl --repair --material PETG    # prints the file to use next
 python3 scripts/preview.py box.stl --views turntable
+python3 scripts/slice.py box.stl --printer A1 --material PETG  # time, filament and a sliced 3MF
 python3 scripts/bambu.py open box.stl
 python3 scripts/monitor.py --wait-start 30 --interval 300
 ```
@@ -302,10 +317,26 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
 </details>
 
 <details>
+<summary><b>Upgrading from v2</b></summary>
+<br>
+
+Run `python3 -m pip install -r requirements.txt` again, because the dependencies changed. Removed
+options tell you what replaced them:
+
+- **Printer control and cloud login are gone.** Print, pause and cancel in Bambu Studio or Bambu
+  Handy. `bambu.py` keeps `status`, `ams`, `info` and `open`, and `monitor.py` only alerts.
+- **Slicing** uses Bambu Studio instead of OrcaSlicer, and `--filament` is now `--material`.
+- **Search** covers MakerWorld and Printables, and `--limit` is the total, not per site.
+- **Generation** uses Meshy, Tripo or Rodin. Printpal and 3D AI Studio are gone.
+- **`colorize`** writes a painted Bambu Studio project and no longer needs Blender.
+
+</details>
+
+<details>
 <summary><b>Upgrading from v1.x (OpenClaw)</b></summary>
 <br>
 
-- v2 is a standard Agent Skill. The OpenClaw-only install metadata is gone, so install Python
+- Since v2 this is a standard Agent Skill. The OpenClaw-only install metadata is gone, so install Python
   dependencies with `pip install -r requirements.txt`. OpenClaw still loads the skill.
 - Settings moved from the skill folder to `~/.bambu-studio-ai/`. Old files are still read, and
   `python3 scripts/configure.py migrate` moves them.

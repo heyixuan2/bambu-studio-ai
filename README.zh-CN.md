@@ -24,6 +24,7 @@
 [![OpenAI Codex](https://img.shields.io/badge/OpenAI_Codex-060E1B?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIuMjgyIDkuODIxYTUuOTg1IDUuOTg1IDAgMCAwLS41MTYtNC45MSA2LjA0NiA2LjA0NiAwIDAgMC02LjUxLTIuOUE2LjA2NSA2LjA2NSAwIDAgMCAxMS43MDggMGE2LjA2IDYuMDYgMCAwIDAtNS43OSA0LjIgNS45ODggNS45ODggMCAwIDAtNC4wMDUgMi45MDIgNi4wNTMgNi4wNTMgMCAwIDAgLjc0OCA3LjA5NyA1Ljk4IDUuOTggMCAwIDAgLjUxIDQuOTExIDYuMDUxIDYuMDUxIDAgMCAwIDYuNTE1IDIuOUE1Ljk4NSA1Ljk4NSAwIDAgMCAxMy4yNiAyNGE2LjA1NiA2LjA1NiAwIDAgMCA1Ljc3Mi00LjIwNiA1Ljk5IDUuOTkgMCAwIDAgMy45OTctMi45IDYuMDU2IDYuMDU2IDAgMCAwLS43NDctNy4wNzN6TTEzLjI2IDIyLjQzYTQuNDc2IDQuNDc2IDAgMCAxLTIuODc2LTEuMDRsLjE0MS0uMDgxIDQuNzc5LTIuNzU4YS43OTUuNzk1IDAgMCAwIC4zOTItLjY4MXYtNi43MzdsMi4wMiAxLjE2OGEuMDcxLjA3MSAwIDAgMSAuMDM4LjA1MnY1LjU4M2E0LjUwNCA0LjUwNCAwIDAgMS00LjQ5NCA0LjQ5NHpNMy42IDE4LjMwNGE0LjQ3IDQuNDcgMCAwIDEtLjUzNS0zLjAxNGwuMTQyLjA4NSA0Ljc4MyAyLjc1OWEuNzcxLjc3MSAwIDAgMCAuNzggMGw1Ljg0My0zLjM2OXYyLjMzMmEuMDguMDggMCAwIDEtLjAzMy4wNjJMOS43NCAxOS45NWE0LjUgNC41IDAgMCAxLTYuMTQtMS42NDZ6TTIuMzQgNy44OTZhNC40ODUgNC40ODUgMCAwIDEgMi4zNjYtMS45NzNWMTEuNmEuNzY2Ljc2NiAwIDAgMCAuMzg4LjY3Nmw1LjgxNSAzLjM1NS0yLjAyIDEuMTY4YS4wNzYuMDc2IDAgMCAxLS4wNzEgMGwtNC44My0yLjc4NkE0LjUwNCA0LjUwNCAwIDAgMSAyLjM0IDcuODcyem0xNi41OTcgMy44NTVsLTUuODMzLTMuMzg3TDE1LjExOSA3LjJhLjA3Ni4wNzYgMCAwIDEgLjA3MSAwbDQuODMgMi43OTFhNC40OTQgNC40OTQgMCAwIDEtLjY3NiA4LjEwNXYtNS42NzhhLjc5Ljc5IDAgMCAwLS40MDctLjY2N3ptMi4wMS0zLjAyM2wtLjE0MS0uMDg1LTQuNzc0LTIuNzgyYS43NzYuNzc2IDAgMCAwLS43NzYgMEw5LjQwOSA5LjIzVjYuODk3YS4wNjYuMDY2IDAgMCAxIC4wMjgtLjA2MWw0LjgzLTIuNzg3YTQuNSA0LjUgMCAwIDEgNi42OCA0LjY2em0tMTIuNjQgNC4xMzVsLTIuMDItMS4xNjRhLjA4LjA4IDAgMCAxLS4wMzgtLjA1N1Y2LjA3NWE0LjUgNC41IDAgMCAxIDcuMzc1LTMuNDUzbC0uMTQyLjA4TDguNzA0IDUuNDZhLjc5NS43OTUgMCAwIDAtLjM5My42ODF6bTEuMDk3LTIuMzY1bDIuNjAyLTEuNSAyLjYwNyAxLjV2Mi45OTlsLTIuNTk3IDEuNS0yLjYwNy0xLjV6Ii8+PC9zdmc+)](#三步开始)
 [![Cursor](https://img.shields.io/badge/Cursor-060E1B?style=for-the-badge&logo=cursor&logoColor=white)](#三步开始)
 [![Gemini CLI](https://img.shields.io/badge/Gemini_CLI-060E1B?style=for-the-badge&logo=googlegemini&logoColor=white)](#三步开始)
+[![Antigravity](https://img.shields.io/badge/Antigravity-060E1B?style=for-the-badge)](#三步开始)
 [![GitHub Copilot](https://img.shields.io/badge/GitHub_Copilot-060E1B?style=for-the-badge&logo=githubcopilot&logoColor=white)](#三步开始)
 [![还有 60 多种](https://img.shields.io/badge/%E8%BF%98%E6%9C%89_60_%E5%A4%9A%E7%A7%8D-00AE42?style=for-the-badge&labelColor=060E1B)](#安装细节)
 
@@ -67,16 +68,15 @@
 你     我要一个卡 32 mm 水管的墙面支架，两个 M4 螺丝孔，PETG，用 A1 打。
 
 AI     这是精密件，我按精确尺寸建模，不用 AI 生成。
-       → 卡口内径 32.3 mm（单边留 0.3 mm 间隙）· 壁厚 4 mm
-       → 两个 4.2 mm 的 M4 通孔
-       → 可打印性 9/10 · A1 热床放得下
-       → 建议：0.2 mm 层高 · 40% 填充 · 240 °C
-       [preview.png]
+       → 卡口内径 32.4 mm（单边留 0.2 mm 间隙）
+       → 箍带厚 4 mm · 两个 4.2 mm 的 M4 水滴孔
+       → 单一实体 · A1 热床放得下
+       → 建议：0.2 mm 层高 · 40% 填充
        已经在 Bambu Studio 里打开了，切片看一眼对不对。
 
 你     没问题，我开始打了。
 
-AI     检测到打印开始。每 30 分钟给你一次进度，卡住或温度异常会立刻提醒。
+AI     检测到打印开始。每 30 分钟给你一次进度，卡住了会提醒你。
 ```
 
 </td>
@@ -143,6 +143,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 | 「设计一个 60×40×30 mm 带盖的电子盒」 | 「缩放到 12 cm，看看 A1 Mini 放不放得下」 | 「打完了吗？」 |
 | 「把这张照片变成彩色 3D 打印件，8 cm 高」 | 「把这个模型做成 4 色给 AMS Lite 用」 | 「帮我盯着这次打印，有问题告诉我」 |
 | 「在 MakerWorld 上找个好用的理线器」 | 「这个用 ABS 在 P1S 上打没问题吧？」 | 「还要多久？喷嘴现在多少度？」 |
+| 「建一个卡 32 mm 水管的墙面支架」 | 「打这个要多久、用多少耗材？」 | 「开始打印了告诉我」 |
 
 ---
 
@@ -162,6 +163,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 | 可打印性 | `analyze.py` | 7 项检查并公开评分细则、分级自动修复、自动摆放、说明单位假设 |
 | 多色 | `colorize` | 贴图 → 已上色的 Bambu Studio 工程文件，最多 8 色 AMS，按 CIEDE2000 匹配拓竹耗材 |
 | 预览 | `preview.py` | PNG 与 360° 转台 GIF，可用 Blender、Bambu Studio 或内置渲染器；核对尺寸 |
+| 切片 | `slice.py` | 用 Bambu Studio 自己的引擎和机型配置算出打印时间、耗材用量，并生成切好的 3MF |
 | 打印机 | `bambu.py` | 状态、进度、AMS 耗材（只读），打开 Bambu Studio |
 | 监控 | `monitor.py` | 等待打印开始、进度播报、暂停 / 故障 / HMS / 卡住提醒 |
 | 设置 | `configure.py`、`doctor.py` | 不用手改 JSON；依赖诊断 |
@@ -170,8 +172,9 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 ## 支持的机型与环境
 
-**Bambu Studio 自带配置中的全部 13 款机型：** A1 Mini · A1 · A2L · P1P · P1S · P2S · X1C · X1E · X2D · H2C · H2S · H2D · H2D Pro。
-成型体积、温度上限、材料兼容性都内置了（[参数表](references/model-specs.md)）。
+**支持 13 款拓竹机型：** A1 Mini · A1 · A2L · P1P · P1S · P2S · X1C · X1E · X2D · H2C · H2S · H2D · H2D Pro。
+成型体积、温度上限、材料兼容性都取自 Bambu Studio 自己的数据（[参数表](references/model-specs.md)）。
+较新的 H3C 和 P3C 暂不支持。
 
 **运行环境：** macOS、Linux、Windows，Python 3.10+。以下都是可选的，装了就多一项能力：
 
@@ -181,6 +184,14 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 | [Blender 4+](https://www.blender.org/download/) | 更精美的渲染预览和 360° 转台动图 | 官网安装包 / `brew install --cask blender` |
 | AI 服务商密钥 | 文生 3D、图生 3D | Meshy、Tripo 或 Rodin（[设置说明](references/setup.md#3-ai-generation-optional)） |
 | `pymeshlab` | 更深度的网格修复 | `pip install pymeshlab` |
+
+---
+
+## 接下来
+
+**v4** 正在 [`v4` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v4)上开发，目标只有一个：让拓竹打印机一次打成功。目前已经能用的是：
+层高、墙数、填充、支撑和打印板都由 AI 提前设好，交给你的文件在 Bambu Studio 里打开就是切好的，
+可以直接点「打印」。v4 完成之前，`main` 一直是 v3。
 
 ---
 
@@ -212,6 +223,7 @@ git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bamb
 | OpenAI Codex | `~/.codex/skills/` | `.agents/skills/` |
 | Cursor | `~/.cursor/skills/` | `.agents/skills/` |
 | Gemini CLI | `~/.gemini/skills/` | `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` | `.agents/skills/` |
 | GitHub Copilot | `~/.copilot/skills/` | `.agents/skills/` |
 | OpenCode | `~/.config/opencode/skills/` | `.agents/skills/` |
 | Windsurf | `~/.codeium/windsurf/skills/` | `.windsurf/skills/` |
@@ -220,7 +232,7 @@ git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bamb
 | OpenClaw | `~/.openclaw/skills/` | `skills/` |
 
 大多数助手共用 `.agents/skills/`，在项目里克隆一次就能同时覆盖 Codex、Cursor、Gemini CLI、
-Copilot、OpenCode、Cline、Amp。更新用 `npx skills update bambu-studio-ai` 或 `git pull`，
+Antigravity、Copilot、OpenCode、Cline、Amp。更新用 `npx skills update bambu-studio-ai` 或 `git pull`，
 你的设置存在 skill 目录之外，更新不会覆盖。
 
 </details>
@@ -253,6 +265,7 @@ python3 scripts/search.py "花瓶" --limit 3
 python3 scripts/parametric.py enclosure --width 60 --depth 40 --height 30 --wall 2 --lid -o box.stl
 python3 scripts/analyze.py box.stl --repair --material PETG    # 最后一行会告诉你下一步用哪个文件
 python3 scripts/preview.py box.stl --views turntable
+python3 scripts/slice.py box.stl --printer A1 --material PETG  # 打印时间、耗材用量和切好的 3MF
 python3 scripts/bambu.py open box.stl
 python3 scripts/monitor.py --wait-start 30 --interval 300
 ```
@@ -260,9 +273,24 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
 </details>
 
 <details>
+<summary><b>从 v2 升级</b></summary>
+
+依赖有变化，请重新运行 `python3 -m pip install -r requirements.txt`。用到已删除的选项时，程序会告诉你
+该换成什么：
+
+- **去掉了打印控制和云端登录。** 打印、暂停、取消请在 Bambu Studio 或拓竹 Handy 里操作。`bambu.py`
+  保留 `status`、`ams`、`info` 和 `open`，`monitor.py` 只负责提醒。
+- **切片**改用 Bambu Studio，不再用 OrcaSlicer；`--filament` 改名为 `--material`。
+- **搜索**只查 MakerWorld 和 Printables，`--limit` 是总数，不再是每个网站的数量。
+- **AI 生成**支持 Meshy、Tripo 和 Rodin，去掉了 Printpal 和 3D AI Studio。
+- **`colorize`** 直接输出已上色的 Bambu Studio 工程，不再需要 Blender。
+
+</details>
+
+<details>
 <summary><b>从 v1.x（OpenClaw 版）升级</b></summary>
 
-- v2 是标准 Agent Skill，去掉了 OpenClaw 专用的安装元数据，Python 依赖请用
+- 从 v2 起这是标准 Agent Skill，去掉了 OpenClaw 专用的安装元数据，Python 依赖请用
   `pip install -r requirements.txt` 安装。OpenClaw 仍然可以加载。
 - 设置从 skill 目录移到了 `~/.bambu-studio-ai/`。旧文件仍会被读取，
   运行 `python3 scripts/configure.py migrate` 可以一键迁移。
