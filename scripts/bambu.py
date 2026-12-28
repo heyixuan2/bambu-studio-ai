@@ -39,7 +39,7 @@ REMOVED_COMMANDS = {
     "light", "speed", "snapshot", "progress", "notify",
 }
 REMOVED_MESSAGE = """\
-`bambu.py {command}` was removed in v2.1.
+`bambu.py {command}` was removed in v3.0.
 
 Controlling a printer from third-party software requires LAN Only Mode plus Developer
 Mode, which disconnects the Bambu Handy app and cloud printing. This skill keeps the

@@ -306,7 +306,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     flag = removed_flag(argv)
     if flag:
-        print(f"`{flag}` was removed in v2.1. {REMOVED_FLAGS[flag]}", file=sys.stderr)
+        print(f"`{flag}` was removed in v3.0. {REMOVED_FLAGS[flag]}", file=sys.stderr)
         return EXIT_CONFIG
     args = build_parser().parse_args(argv)
     as_json = getattr(args, "json", False)

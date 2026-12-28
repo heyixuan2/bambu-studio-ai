@@ -11,7 +11,7 @@ command line and its printer profiles) and where the config is being read from.
 | `no report from … within 20 s` | Printer on? Same network as this computer? Correct IP (it can change after a router restart; check Settings → Network)? Correct serial number? |
 | `printer refused the connection: Not authorized` | Wrong LAN access code. Read it again on the printer (Settings → Network); it changes if the user refreshed it |
 | Commands run in a sandbox can't reach the printer | The agent's sandbox may block local network access. Ask the user to allow it, or to run the command themselves |
-| `bambu.py print` / `pause` / `snapshot` … "was removed" | Printer control was removed in v2.1 (it needs LAN Only + Developer Mode). Open the file in Bambu Studio and print from there; pause from the printer or Bambu Handy |
+| `bambu.py print` / `pause` / `snapshot` … "was removed" | Printer control was removed in v3.0 (it needs LAN Only + Developer Mode). Open the file in Bambu Studio and print from there; pause from the printer or Bambu Handy |
 | Config ignored after updating the skill | v1.x kept config inside the skill folder. Run `configure.py migrate` |
 | `ModuleNotFoundError` | The script ran with a Python that doesn't have `requirements.txt` installed. Use that interpreter, or install into it |
 

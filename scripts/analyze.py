@@ -62,7 +62,7 @@ REMOVED_FLAGS = {
                      "with the wrong arguments and needed a package that is not installed). "
                      "To simplify, use Bambu Studio: right-click the model, Simplify Model.",
 }
-REMOVED_MESSAGE = "`analyze.py {flag}` was removed in v2.1: it {why}\n"
+REMOVED_MESSAGE = "`analyze.py {flag}` was removed in v3.0: it {why}\n"
 STATUS_MARK = {"pass": "✅", "warn": "⚠️", "fail": "❌", "skipped": "➖"}
 
 

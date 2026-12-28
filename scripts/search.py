@@ -26,7 +26,7 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 
 REMOVED_SOURCES = ("thangs", "thingiverse")
 REMOVED_MESSAGE = """\
-`--source {source}` was removed in v2.1.
+`--source {source}` was removed in v3.0.
 
 Model search now asks each site's own search API instead of a web search engine,
 which returned ads and pages from other sites. Thingiverse's API needs every user to

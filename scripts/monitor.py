@@ -170,7 +170,7 @@ def show_log():
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if "--auto-pause" in argv:
-        print("--auto-pause was removed in v2.1: pausing needs LAN Only + Developer Mode, which disconnects "
+        print("--auto-pause was removed in v3.0: pausing needs LAN Only + Developer Mode, which disconnects "
               "Bambu Handy. The monitor alerts you instead; pause from the printer screen or Bambu Handy.",
               file=sys.stderr)
         return EXIT_CONFIG
