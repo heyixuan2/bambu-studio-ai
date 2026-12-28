@@ -52,9 +52,17 @@ from bambu_studio_ai.slicing import (
     run_slice,
 )
 from bambu_studio_ai.slicing.resolve import machines_by_nozzle
-from common import get_config, load_config, use_utf8_stdio
+from common import (
+    EXIT_CONFIG,
+    EXIT_DEPENDENCY,
+    EXIT_FAILED,
+    EXIT_OK,
+    get_config,
+    load_config,
+    report_failure as fail,
+    use_utf8_stdio,
+)
 
-EXIT_OK, EXIT_FAILED, EXIT_CONFIG, EXIT_DEPENDENCY = 0, 1, 2, 3
 
 INSTALL_HINT = (
     "Bambu Studio not found. Install it from https://bambulab.com/en/download/studio "
@@ -135,14 +143,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-profiles", action="store_true",
                         help="list printers, nozzles, qualities and materials instead of slicing")
     return parser
-
-
-def fail(message, code, *, as_json, kind):
-    """Report an error on stderr (and as JSON on stdout with --json); return the exit code."""
-    if as_json:
-        print(json.dumps({"error": {"type": kind, "message": message}}))
-    print(f"❌ {message}", file=sys.stderr)
-    return code
 
 
 def configured_printer(requested):

@@ -6,6 +6,7 @@ slice.py, monitor.py, and bambu.py.
 
 __version__ = "3.0.0"
 
+import argparse
 import os
 import glob
 import json
@@ -89,6 +90,32 @@ def use_utf8_stdio():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+# ─── Command line ───────────────────────────────────────────────────
+
+# Exit codes shared by the scripts: worked, failed, bad arguments or settings, and a
+# missing package or program.
+EXIT_OK, EXIT_FAILED, EXIT_CONFIG, EXIT_DEPENDENCY = 0, 1, 2, 3
+
+
+def positive_number(text):
+    """argparse type: a number above zero."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number above 0")
+    return value
+
+
+def report_failure(message, code, *, as_json=False, kind="failed"):
+    """Say what went wrong (as the one JSON result with --json) and return the exit code."""
+    print(f"❌ {message}", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"error": {"type": kind, "message": message}}, ensure_ascii=False))
+    return code
 
 
 # ─── Config Loading ─────────────────────────────────────────────────
