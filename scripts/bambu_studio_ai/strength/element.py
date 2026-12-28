@@ -9,6 +9,7 @@ from __future__ import annotations
 import itertools
 
 import numpy as np
+
 from bambu_studio_ai.strength._sparse import FloatArray
 
 #: Young's modulus in MPa. Stresses under a given force don't depend on it, only how far the

@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 
 import numpy as np
+from numpy.typing import NDArray
+
 from bambu_studio_ai._json import ASSETS_DIR
 from bambu_studio_ai.strength._sparse import (
     FloatArray,
@@ -22,7 +24,6 @@ from bambu_studio_ai.strength._sparse import (
 )
 from bambu_studio_ai.strength.analysis import RiskReport
 from bambu_studio_ai.strength.toolpaths import SupportPaths
-from numpy.typing import NDArray
 
 _TEMPLATE = ASSETS_DIR / "risk-map.html"
 _DATA_MARK = "/*DATA*/null"

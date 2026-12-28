@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+
 from bambu_studio_ai.strength._sparse import FloatArray, IntArray, Neighbours, row_lengths
 from bambu_studio_ai.strength.contacts import Surface
 from bambu_studio_ai.strength.material import Strength

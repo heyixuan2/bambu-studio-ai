@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+
 from bambu_studio_ai.strength._sparse import FloatArray, row_lengths
 from bambu_studio_ai.strength.contacts import Contact
 from bambu_studio_ai.strength.material import Strength

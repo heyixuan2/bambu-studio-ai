@@ -8,6 +8,7 @@ doesn't show up as false peaks and a thin plate is judged at its real surface.
 from __future__ import annotations
 
 import numpy as np
+
 from bambu_studio_ai.strength._sparse import (
     BoolArray,
     FloatArray,

@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
 from bambu_studio_ai.strength._sparse import BoolArray, FloatArray
 
 _PLATE = re.compile(r"Metadata/plate_\d+\.gcode")

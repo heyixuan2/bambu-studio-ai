@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 import numpy as np
+
 from bambu_studio_ai.mesh import _backend
 from bambu_studio_ai.mesh.load import load_mesh
 from bambu_studio_ai.strength._sparse import FloatArray

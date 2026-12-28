@@ -10,6 +10,7 @@ import functools
 from dataclasses import dataclass, replace
 
 import numpy as np
+
 from bambu_studio_ai import _json
 from bambu_studio_ai.strength._sparse import FloatArray, smallest_eigenpairs
 
