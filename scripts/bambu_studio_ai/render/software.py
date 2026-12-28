@@ -96,7 +96,7 @@ class _Scene:
         rgb = np.einsum("pc,pck->pk", weights, self.corner_rgb[hit])
         for face_ids, corner_uv, texture in self.textured:
             mask = np.isin(hit, face_ids)
-            local = hit[mask] - face_ids[0]
+            local: IntArray = hit[mask] - face_ids[0]
             uv = np.einsum("pc,pck->pk", weights[mask], corner_uv[local]) % 1.0
             rows = ((1.0 - uv[:, 1]) * (texture.shape[0] - 1)).round().astype(np.int64)
             cols = (uv[:, 0] * (texture.shape[1] - 1)).round().astype(np.int64)

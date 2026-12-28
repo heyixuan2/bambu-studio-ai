@@ -50,7 +50,7 @@ def render_preview(
     )
     x = ((points @ right - (low[0] + high[0]) / 2) * scale + size / 2).astype(np.int64)
     y = (size / 2 - (points @ up - (low[1] + high[1]) / 2) * scale).astype(np.int64)
-    inside = (x >= 0) & (x < size) & (y >= 0) & (y < size)
+    inside: NDArray[np.bool_] = (x >= 0) & (x < size) & (y >= 0) & (y < size)
     pixel = (y * size + x)[inside]
     depth = -(points @ towards_camera)[inside]
     order = np.lexsort((depth, pixel))
