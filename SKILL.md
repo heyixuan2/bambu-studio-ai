@@ -15,7 +15,7 @@ compatibility: >-
   on the same network; AI generation needs a provider API key. macOS, Linux, Windows.
 metadata:
   author: TieGaier
-  version: "2.0.0"
+  version: "3.0.0"
   homepage: https://github.com/heyixuan2/bambu-studio-ai
 ---
 

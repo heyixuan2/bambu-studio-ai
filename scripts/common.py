@@ -4,7 +4,7 @@ Eliminates duplication across analyze.py, generate.py, colorize/, preview.py,
 slice.py, monitor.py, and bambu.py.
 """
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 import os
 import glob
