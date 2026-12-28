@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from bambu_studio_ai._bambu_cli import cli_environment
 from bambu_studio_ai.render.errors import BackendError
 
 if TYPE_CHECKING:
@@ -82,6 +83,7 @@ def render_view(cli: Sequence[str], model: Path, view: str, workdir: Path) -> Pa
         result = subprocess.run(  # noqa: S603  (fixed argv, no shell)
             command,
             cwd=out,
+            env=cli_environment(workdir),
             capture_output=True,
             encoding="utf-8",
             errors="replace",

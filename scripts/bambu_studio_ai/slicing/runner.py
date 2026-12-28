@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
+from bambu_studio_ai._bambu_cli import cli_environment
 from bambu_studio_ai.slicing.estimate import (
     Estimate,
     EstimateError,
@@ -165,6 +166,7 @@ def _run(
         return subprocess.run(  # noqa: S603 (argv list, no shell; cli is Bambu Studio)
             command,
             cwd=work_dir,
+            env=cli_environment(work_dir),
             capture_output=True,
             encoding="utf-8",
             errors="replace",
