@@ -36,7 +36,8 @@ def installed(monkeypatch):
     def fake_run(cli, job):
         jobs.append(job)
         return SliceResult(output_file=job.output, estimate=parse_result_json(result),
-                           bambu_studio_version="02.07.01.62", seconds=0.4)
+                           bambu_studio_version="02.07.01.62", seconds=0.4,
+                           print_ready_file=job.print_ready)
 
     monkeypatch.setattr(slice_cli, "find_cli", lambda: ("/Applications/BambuStudio.app/Contents/MacOS/BambuStudio",))
     monkeypatch.setattr(slice_cli, "find_profiles_dir", lambda cli=None: FIXTURES / "profiles")
@@ -107,6 +108,43 @@ def test_slicer_gets_bambu_studios_own_presets(model, installed):
     assert job.machine == library.flatten("machine", "Bambu Lab P1S 0.4 nozzle")
     assert job.filament == library.flatten("filament", "Generic PETG")
     assert job.bed_type == "Textured PEI Plate"
+
+
+def test_settings_plate_and_print_ready_file(model, installed, capsys):
+    assert slice_cli.main([str(model), "--printer", "P1S", "--set", "wall_loops=4", "--set", "layer_height=0.18",
+                           "--plate", "smooth pei", "--print-ready", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["output_file"] == str(model.with_name("cube_sliced.3mf"))
+    assert data["print_ready_file"] == str(model.with_name("cube_sliced.gcode.3mf"))
+    assert data["settings"] == {"wall_loops": "4", "layer_height": "0.18"}
+    assert data["layer_height_mm"] == pytest.approx(0.18)
+    assert data["plate"] == "High Temp Plate"
+    assert installed[-1].settings == data["settings"]
+    assert installed[-1].bed_type == "High Temp Plate"
+
+    assert slice_cli.main([str(model), "--printer", "P1S", "--set", "wall_loops=4", "--print-ready"]) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert "   Changed: wall_loops=4" in lines
+    assert lines[-2:] == [f"   Ready to print: {model.with_name('cube_sliced.gcode.3mf')}",
+                          f"➡️ Use this file: {model.with_name('cube_sliced.3mf')}"]
+
+
+@pytest.mark.parametrize(("args", "kind", "message"), [
+    (["--set", "wall_loops"], "bad_setting", "Write it as name=value"),
+    (["--set", "nozzle_temperature=230"], "bad_setting", "is a filament setting"),
+    (["--set", "machine_start_gcode=G28"], "bad_setting", "is a machine setting"),
+    (["--set", "post_process=/bin/sh"], "bad_setting", "run a program"),
+    (["--set", "curr_bed_type=Cool Plate"], "bad_setting", "--plate"),
+    (["--set", "inherits=x"], "bad_setting", "identifies a preset"),
+    (["--set", "print_settings_id=x"], "bad_setting", "identifies a preset"),
+    (["--plate", "glass"], "no_profile", "Unknown build plate"),
+])
+def test_wrong_settings_are_exit_2_before_slicing(model, installed, capsys, args, kind, message):
+    assert slice_cli.main([str(model), "--printer", "P1S", "--json", *args]) == slice_cli.EXIT_CONFIG
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert error["type"] == kind
+    assert message in error["message"]
+    assert installed == []
 
 
 def test_bambu_studio_missing_is_exit_3(model, monkeypatch, capsys):

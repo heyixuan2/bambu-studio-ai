@@ -218,27 +218,39 @@ preview to the user (see [Showing results](#showing-results-to-the-user)).
 
 ### 5. Hand off to Bambu Studio
 
-```
-python3 scripts/bambu.py open model_oriented.3mf
-```
-
-This works on macOS, Windows and Linux. Then ask the user to review and slice:
-
-> I've opened it in Bambu Studio. Please check the shape and the size (shown in the bottom bar),
-> look for floating pieces, then slice (Ctrl/Cmd+R) and check the time, filament use and supports.
-> Tell me when it looks good, or what to change.
-
-Wait for their answer. If they want changes, go back to the relevant step.
-
-If the user asks how long it will take or how much filament it needs before opening Bambu Studio,
-slice it headless with Bambu Studio's own engine and profiles (needs Bambu Studio installed):
+Set the print up here, so the user has nothing left to configure in the app. Decide the settings
+from the part and the analysis (supports, walls, infill, layer height), confirm the printer,
+material and build plate with the user, then slice with Bambu Studio's own engine:
 
 ```
-python3 scripts/slice.py model_oriented.3mf --printer P1S --material PETG [--quality draft|standard|fine] [--json]
+python3 scripts/slice.py model_oriented.3mf --printer P1S --material PETG --set wall_loops=4 --set enable_support=1 --print-ready
 ```
 
-It prints the printer's estimate ("≈ 1 h 12 min incl. start sequence · 23.4 g PETG") and writes a
-sliced 3MF. It's an estimate for planning; the user still reviews and prints from Bambu Studio.
+`--set` takes any Bambu Studio print setting; names and values are in
+[references/print-settings.md](references/print-settings.md). The orientation is the one in the
+file. It prints the printer's estimate ("≈ 1 h 12 min incl. start sequence · 23.4 g PETG") and
+writes two files with the same G-code:
+
+- `…_sliced.gcode.3mf` (`print_ready_file`) opens already sliced, with the Print button enabled.
+  It only fits the printer, nozzle, filament and plate it was sliced for.
+- `…_sliced.3mf` (`output_file`) keeps the model and every setting, for changes in the app.
+
+If it warns about a floating cantilever or another problem, fix that and slice again before
+handing over. Then open the print-ready file (macOS, Windows and Linux):
+
+```
+python3 scripts/bambu.py open model_oriented_sliced.gcode.3mf
+```
+
+> I've opened it in Bambu Studio, already sliced: 1 h 12 min, 23 g PETG, 4 walls, tree supports.
+> Please look over the preview. Before you press Print, check that the right printer is selected,
+> that the filament is the one loaded, and that the plate is on. Tell me if you want changes.
+
+Wait for their answer. If they want changes, go back to the relevant step. To change settings in
+the app themselves, they open the other file and slice it there (Ctrl/Cmd+R).
+
+Hand over multi-color projects from `colorize` as they are, and slice them in the app. Without
+Bambu Studio on this computer, `slice.py` exits 3: give the user the model file instead.
 
 ### 6. Print
 
@@ -319,6 +331,7 @@ Read these when the task calls for them:
 | File | When |
 |---|---|
 | [references/setup.md](references/setup.md) | First-time setup: printer model, printer status, AI keys, all settings, env vars, file locations |
+| [references/print-settings.md](references/print-settings.md) | Print settings for `slice.py --set`: names, values, what each is for |
 | [references/multicolor.md](references/multicolor.md) | Multi-color / AMS: colorize, color report template, tuning, importing into Bambu Studio |
 | [references/monitoring.md](references/monitoring.md) | Watching a print: strategies, events, error codes, status message format |
 | [references/troubleshooting.md](references/troubleshooting.md) | Connection, camera, generation, mesh and import problems; known limitations |
