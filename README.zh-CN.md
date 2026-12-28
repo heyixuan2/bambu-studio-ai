@@ -163,7 +163,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 | 可打印性 | `analyze.py` | 7 项检查并公开评分细则、分级自动修复、自动摆放、说明单位假设 |
 | 多色 | `colorize` | 贴图 → 已上色的 Bambu Studio 工程文件，最多 8 色 AMS，按 CIEDE2000 匹配拓竹耗材 |
 | 预览 | `preview.py` | PNG 与 360° 转台 GIF，可用 Blender、Bambu Studio 或内置渲染器；核对尺寸 |
-| 切片 | `slice.py` | 用 Bambu Studio 自己的引擎和机型配置算出打印时间、耗材用量，并生成切好的 3MF |
+| 切片 | `slice.py` | 提前设好层高、墙数、填充、支撑和打印板，用 Bambu Studio 自己的引擎切片，生成打开就是切好的文件（[可用设置](references/print-settings.md)） |
 | 打印机 | `bambu.py` | 状态、进度、AMS 耗材（只读），打开 Bambu Studio |
 | 监控 | `monitor.py` | 等待打印开始、进度播报、暂停 / 故障 / HMS / 卡住提醒 |
 | 设置 | `configure.py`、`doctor.py` | 不用手改 JSON；依赖诊断 |
@@ -265,8 +265,8 @@ python3 scripts/search.py "花瓶" --limit 3
 python3 scripts/parametric.py enclosure --width 60 --depth 40 --height 30 --wall 2 --lid -o box.stl
 python3 scripts/analyze.py box.stl --repair --material PETG    # 最后一行会告诉你下一步用哪个文件
 python3 scripts/preview.py box.stl --views turntable
-python3 scripts/slice.py box.stl --printer A1 --material PETG  # 打印时间、耗材用量和切好的 3MF
-python3 scripts/bambu.py open box.stl
+python3 scripts/slice.py box.stl --printer A1 --material PETG --set wall_loops=4 --print-ready
+python3 scripts/bambu.py open box_sliced.gcode.3mf             # 打开就是切好的
 python3 scripts/monitor.py --wait-start 30 --interval 300
 ```
 

@@ -185,7 +185,7 @@ them.
 | Printability | `analyze.py` | Seven checks with a published score, tiered repair, auto-orientation, reported unit assumptions |
 | Multi-color | `colorize` | Texture → painted Bambu Studio project, up to 8 AMS colors, nearest Bambu filament by CIEDE2000 |
 | Preview | `preview.py` | PNG and 360° turntable GIF via Blender, Bambu Studio or a built-in renderer; size check |
-| Slicing | `slice.py` | Print time, filament use and a sliced 3MF from Bambu Studio's own engine and printer profiles |
+| Slicing | `slice.py` | Sets layer height, walls, infill, supports and plate, slices with Bambu Studio's own engine, and writes a file that opens already sliced ([settings](references/print-settings.md)) |
 | Printer | `bambu.py` | Status, progress and AMS filaments (read-only), open in Bambu Studio |
 | Monitoring | `monitor.py` | Waits for the print to start, progress reports, pause / error / HMS / stall alerts |
 | Setup | `configure.py`, `doctor.py` | Settings and secrets without editing JSON, dependency diagnostics |
@@ -309,8 +309,8 @@ python3 scripts/search.py "vase" --limit 3
 python3 scripts/parametric.py enclosure --width 60 --depth 40 --height 30 --wall 2 --lid -o box.stl
 python3 scripts/analyze.py box.stl --repair --material PETG    # prints the file to use next
 python3 scripts/preview.py box.stl --views turntable
-python3 scripts/slice.py box.stl --printer A1 --material PETG  # time, filament and a sliced 3MF
-python3 scripts/bambu.py open box.stl
+python3 scripts/slice.py box.stl --printer A1 --material PETG --set wall_loops=4 --print-ready
+python3 scripts/bambu.py open box_sliced.gcode.3mf             # opens already sliced
 python3 scripts/monitor.py --wait-start 30 --interval 300
 ```
 
