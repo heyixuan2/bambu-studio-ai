@@ -37,6 +37,11 @@ def to_solid(vertices: FloatArray, faces: IntArray) -> Solid | None:
     return solid if solid.status() == _m3d.Error.NoError and not solid.is_empty() else None
 
 
+def hull(points: FloatArray) -> Solid:
+    """The convex solid around some points."""
+    return _m3d.Manifold.hull_points(np.asarray(points, dtype=np.float64))
+
+
 def union(solids: Sequence[Solid]) -> Solid:
     """One solid from several, overlaps merged."""
     if len(solids) == 1:

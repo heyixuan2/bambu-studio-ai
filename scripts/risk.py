@@ -26,6 +26,7 @@ import time
 import zipfile
 from pathlib import Path
 
+import calibrate
 from common import (
     EXIT_CONFIG,
     EXIT_DEPENDENCY,
@@ -162,7 +163,7 @@ def main(argv=None):
         from bambu_studio_ai.strength.solver import SolverError
         from bambu_studio_ai.strength.toolpaths import ToolpathError
 
-        bond = BondRange(*args.bond, calibrated=False) if args.bond else saved_bond()
+        bond = BondRange(*args.bond, calibrated=False) if args.bond else saved_bond(args.sliced)
         say(f"🔍 Analysing {args.sliced.name} (usually under a minute) ...")
         started = time.monotonic()
         report = analyse(args.sliced, bond, 0 if args.supports_only else DEFAULT_PRESSES,
@@ -189,10 +190,12 @@ def main(argv=None):
     return EXIT_OK
 
 
-def saved_bond():
-    from bambu_studio_ai.strength.analysis import ASSUMED_BOND
+def saved_bond(sliced):
+    """How hard supports stick with this file's filament: from the test piece, or assumed."""
+    from bambu_studio_ai.strength.analysis import ASSUMED_BOND, BondRange, filament_of
 
-    return ASSUMED_BOND
+    saved = calibrate.saved_ranges().get(calibrate.filament_key(filament_of(sliced)[0]))
+    return BondRange(*saved["bond_mpa"], calibrated=True) if saved else ASSUMED_BOND
 
 
 if __name__ == "__main__":

@@ -42,6 +42,7 @@ from common import (
     report_failure,
     use_utf8_stdio,
 )
+from results import remember_prediction
 
 DEFAULT_ORIENTATIONS = 3
 #: Two print lines side by side, in nozzle widths.
@@ -158,7 +159,6 @@ def prepare(args, card, printer, cli, template, say):
     nozzle = args.nozzle or (card.nozzle if card else None) or 0.4
     mesh = check_model(args.model, card, nozzle, say)
     poses = find_poses(mesh, printer, 1 if args.model.suffix.lower() == ".3mf" else args.orientations)
-    bond = saved_bond()
     with tempfile.TemporaryDirectory(prefix="bsa_prepare_") as scratch:
         say(f"🔪 Slicing {len(poses)} orientation(s) with Bambu Studio ...")
         trials, problems = slice_trials(cli, template, poses, Path(scratch))
@@ -167,11 +167,14 @@ def prepare(args, card, printer, cli, template, say):
         if not trials:
             raise NotPrintable(["Bambu Studio could not slice it: " + problems[0]],
                                "Read the message; usually a wall is too thin or the part too large.")
+        bond = saved_bond(trials[0].sliced)
         say("🔍 Calculating whether the supports come off without breaking it (1-3 minutes) ...")
         best, judged = choose(trials, lambda trial: analyse(trial.sliced, bond, presses=0))
         for option in judged:
             say(f"   {'➤' if option is best else ' '} {describe(option)}")
-        return finish(args, best, judged, bond, say)
+        result = finish(args, best, judged, bond, say)
+    remember(result, printer, say)
+    return result
 
 
 def check_model(path, card, nozzle, say):
@@ -264,6 +267,7 @@ def finish(args, best, judged, bond, say):
         f"{slicing_cli.format_duration(trial.estimate.print_time_s)}, {trial.estimate.filament_g:.0f} g")
     say(f"   To change something first, open {project}")
     say(f"   Where it is weak: {page}")
+    say("   After printing, record how it went: scripts/results.py add")
     say(f"➡️ Use this file: {ready}")
     return {
         "ready": True,
@@ -274,6 +278,20 @@ def finish(args, best, judged, bond, say):
         "risk": risk.as_json(report, page),
         "warnings": notes,
     }
+
+
+def remember(result, printer, say):
+    """Keep the prediction, so that results.py can compare it with the real print."""
+    from bambu_studio_ai.strength.analysis import filament_of
+    from calibrate import filament_key
+
+    prediction = {"printer": printer, "verdict": result["chosen"]["verdict"],
+                  "supports": result["chosen"]["supports"],
+                  "material": filament_key(filament_of(Path(result["project_file"]))[0])}
+    try:
+        remember_prediction(result["print_ready_file"], prediction)
+    except (OSError, ValueError) as e:
+        say(f"⚠️  Could not save the prediction for results.py: {e}")
 
 
 def option_dict(option):

@@ -17,7 +17,7 @@ from bambu_studio_ai.strength._sparse import (
     Neighbours,
     matrix,
 )
-from bambu_studio_ai.strength.element import CORNERS, brick_stiffness, elasticity
+from bambu_studio_ai.strength.element import CORNERS, cell_stiffness, elasticity
 from bambu_studio_ai.strength.grid import SolidGrid
 from bambu_studio_ai.strength.preconditioner import TwoLevel
 
@@ -28,7 +28,10 @@ FIT_RADIUS_MM = 0.9
 _FIT_NODES = 70
 _FIT_MIN_NODES = 14
 _FIT_MIN_WEIGHT = 0.02
+#: Nodes with less material around them than this count for less in the fit.
+_FULL_NODE = 0.5
 _FIT_CHUNK = 4000
+_CELL_CHUNK = 5000
 _SPREAD_NODES = 12
 _ON_PART_CELLS = 1.8
 #: Edges of a cell, as pairs of corner numbers.
@@ -38,6 +41,17 @@ _EDGES = np.array([[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7
 
 class SolverError(RuntimeError):
     """The part can't be analysed (nothing left to solve, or no convergence)."""
+
+
+def _stiffness_of(inside: BoolArray) -> FloatArray:
+    """Stiffness of each cell; the many that are solid throughout share one calculation."""
+    partly = np.flatnonzero(~inside.all(axis=1))
+    values = np.empty((len(inside), 24, 24))
+    values[:] = cell_stiffness(np.ones((1, inside.shape[1]), dtype=bool))
+    for start in range(0, len(partly), _CELL_CHUNK):
+        chunk = partly[start : start + _CELL_CHUNK]
+        values[chunk] = cell_stiffness(inside[chunk])
+    return values
 
 
 class ElasticPart:
@@ -53,7 +67,8 @@ class ElasticPart:
         """
         below = int(np.floor((held_below - float(grid.origin[2])) / grid.size))
         cells = np.argwhere(grid.fill > 0)
-        cells = cells[cells[:, 2] >= below]
+        kept = cells[:, 2] >= below
+        cells, inside = cells[kept], grid.inside[kept]
         if len(cells) == 0:
             raise SolverError("the part has no solid volume at this resolution")
         self.cell = grid.size
@@ -76,7 +91,7 @@ class ElasticPart:
             raise SolverError("the part is not held anywhere, or is held everywhere")
         self._free_rows = (self._free[:, None] * 3 + np.arange(3)).ravel()
         rows = (cell_nodes[:, :, None] * 3 + np.arange(3)).reshape(-1, 24)
-        values = fill[:, None, None] * (brick_stiffness() * grid.size)
+        values = _stiffness_of(inside) * grid.size
         whole = matrix(
             values.ravel(),
             np.repeat(rows, 24, axis=1).ravel(),
@@ -164,7 +179,7 @@ class ElasticPart:
         found = np.isfinite(distance)
         node = np.where(found, node, 0)
         closeness = (1 - (np.where(found, distance, radius) / radius) ** 2) ** 2
-        weight = closeness * np.minimum(self._node_fill[node] / 0.25, 1) ** 2
+        weight = closeness * np.minimum(self._node_fill[node] / _FULL_NODE, 1) ** 2
         offset = (self.nodes[node] - points[:, None]) / self.cell
         terms = np.concatenate(
             [np.ones((*node.shape, 1)), offset, offset**2, offset * np.roll(offset, -1, axis=2)],

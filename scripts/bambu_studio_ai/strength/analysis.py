@@ -152,7 +152,7 @@ class _Model:
 
     def __init__(self, path: Path, cell_mm: float | None) -> None:
         mesh = load_mesh(path).mesh
-        self.strength = strength_of(*_filament(path))
+        self.strength = strength_of(*filament_of(path))
         self.triangles = np.asarray(mesh.triangles, dtype=np.float64)
         self.grid = solid_grid(self.triangles, cell_mm or _cell_size(abs(float(mesh.volume))))
         self.base = float(self.triangles[:, :, 2].min())
@@ -178,8 +178,8 @@ def _cell_size(volume: float) -> float:
     return float(np.clip((volume / _TARGET_CELLS) ** (1 / 3), _FINEST_MM, _COARSEST_MM))
 
 
-def _filament(path: Path) -> tuple[str, str]:
-    """Profile name and type of the first filament the project uses."""
+def filament_of(path: Path) -> tuple[str, str]:
+    """Profile name and type of the first filament in a sliced 3MF; empty if it has none."""
     with zipfile.ZipFile(path) as archive:
         try:
             settings: object = json.loads(archive.read(_SETTINGS))

@@ -13,7 +13,7 @@ import numpy as np
 from bambu_studio_ai.strength._sparse import BoolArray, FloatArray, box_mean, solid_labels
 
 #: Cells less solid than this are dropped: they carry nothing and slow the solver down.
-_MIN_FILL = 0.13
+_MIN_FILL = 0.05
 #: Shifts the grid off round coordinates, so no sample line runs along a mesh edge.
 _SHIFT = np.array([0.137, 0.271, 0.0719])
 _MARGIN_CELLS = 1.5
@@ -38,6 +38,9 @@ class SolidGrid:
     """Edge length of a cell, in mm."""
     dropped: float
     """Share of the volume in loose pieces that were left out."""
+    inside: BoolArray
+    """``(n, k**3)``: which blocks of each cell with ``fill > 0`` are solid, cells in array
+    order, blocks with z fastest."""
 
     def solid_share(self, points: FloatArray, width: float) -> FloatArray:
         """How solid a cube of ``width`` mm around each point is: small on thin features."""
@@ -89,7 +92,8 @@ def solid_grid(triangles: FloatArray, size: float, subdivide: int = 4) -> SolidG
         sizes = np.bincount(labels.ravel(), fill.ravel())
         dropped = float(1 - sizes.max() / sizes.sum())
         fill[labels != int(np.argmax(sizes))] = 0
-    return SolidGrid(fill=fill, origin=origin, size=size, dropped=dropped)
+    inside = blocks.transpose(0, 2, 4, 1, 3, 5)[fill > 0].reshape(-1, subdivide**3) > 0
+    return SolidGrid(fill=fill, origin=origin, size=size, dropped=dropped, inside=inside)
 
 
 def _occupied(triangles: FloatArray, step: float) -> tuple[BoolArray, FloatArray]:
