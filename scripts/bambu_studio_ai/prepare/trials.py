@@ -78,12 +78,12 @@ def slice_trials(
         running = [pool.submit(_slice, cli, pose, kind, job) for pose, kind, job in jobs]
         results = [future.result() for future in running]
     trials: list[Trial] = []
-    bare: set[str] = set()
+    bare: set[int] = set()  # poses by identity: tilted ones share their name
     for result in results:
-        if isinstance(result, str) or (result.supports == "none" and result.pose.name in bare):
+        if isinstance(result, str) or (result.supports == "none" and id(result.pose) in bare):
             continue  # without supports both support types give the same print
         if result.supports == "none":
-            bare.add(result.pose.name)
+            bare.add(id(result.pose))
         trials.append(result)
     return trials, [result for result in results if isinstance(result, str)]
 

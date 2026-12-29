@@ -236,6 +236,16 @@ def test_slice_trials_reports_failures_by_name(tmp_path, fake_slicer):
     assert done == [] and problems[0] == "as modelled, tree supports: boom"
 
 
+def test_two_tilted_orientations_without_supports_are_both_kept(tmp_path, fake_slicer):
+    fake_slicer(gcode="; FEATURE: Outer wall\nG1 X1 E1")
+    pose = propose_poses(trimesh.creation.box((20, 20, 20)), ROOM, 1)[0]
+    poses = [replace(pose, name="tilted onto another side", as_modelled=False) for _ in range(2)]
+    job = SliceJob(model=tmp_path / "a.stl", output=tmp_path / "a", machine={}, process={}, filament={})
+    done, problems = slice_trials(["cli"], job, poses, tmp_path)
+    assert [trial.pose for trial in done] == poses and not problems
+    assert done[0].pose is poses[0] and done[1].pose is poses[1]
+
+
 @pytest.mark.slicer
 @pytest.mark.parametrize(("printer", "sides"), [("A1 Mini", {None}), ("H2D", {"left", "right"})])
 def test_a_real_part_in_two_colours(tmp_path, capsys, printer, sides):

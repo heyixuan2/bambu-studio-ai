@@ -28,6 +28,9 @@ You also need [Bambu Studio](https://bambulab.com/en/download/studio). On Window
    token_city.py setup --printer H2D --gap 0.3 --year 2027
    ```
 
+   Without `--gap` the slots are 0.3 mm wider. That is a starting value that hasn't been tested in
+   print, so print the strip before the board.
+
    This also sets the year's **scale**: your busiest day of the last 30 is 80 mm tall. It stays the
    same all year, otherwise the towers can't be compared. To choose it yourself, add for example
    `--scale 1e9=23` (a day of a billion tokens is 23 mm). `--colors "#1B2A41,white"` and
