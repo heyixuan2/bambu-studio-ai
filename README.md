@@ -43,6 +43,19 @@ Picked for the first batch of Bambu Lab's Player Skill Showcase 2026. The yellow
 
 <br clear="left">
 
+## What It Adds to Your Agent
+
+Your agent can already model. What it can't see is what happens on the printer. This skill gives it Bambu Studio, your printer's data and a set of checks.
+
+| | Agent alone, usually | With this skill |
+|---|---|---|
+| **Size** | Trusts its own code | Measures the finished model: size, holes, walls |
+| **Angle and supports** | Guesses | Slices several versions in Bambu Studio and keeps the best |
+| **Taking supports off** | Doesn't look | Calculates [which ones could break the part](references/risk.md), so the design can change first |
+| **What you get** | An STL, and settings to work out | A file sliced for your printer, with plate, layers, walls and AMS colors set |
+| **Everyday things** | Models them from scratch | Looks on MakerWorld and Printables first |
+| **While it prints** | Can't see it | Reads the progress and tells you when something goes wrong |
+
 ## Install
 
 Paste this to your AI agent:
@@ -87,25 +100,6 @@ Agent   First version: closed, walls are fine.
         filament and plate, then press Print.
 ```
 
-Most tools stop at a nice-looking model. This one slices it with your printer's real settings, looks at the supports, and changes the design when they would be a problem.
-
-## How It Works
-
-1. **Get a model.** It finds one on MakerWorld or Printables, or your agent designs it to the millimeter. A video around an object works too, on a Mac. No API key.
-2. **Compare it with what you asked for.** Size, holes and wall thickness are measured, not guessed.
-3. **Make it printable.** It tries angles and support types in Bambu Studio, and [catches parts that could snap](references/risk.md) when the supports come off.
-4. **Set everything up.** Layer height, walls, infill, supports, plate and up to 8 AMS colors are in the file when you open it.
-5. **You press Print.** The agent can watch a print and tell you when something goes wrong, but it can never start one.
-
-## Things You Can Ask
-
-| Make something | Check a model | Watch a print |
-|---|---|---|
-| *"A 60 × 40 × 30 mm box with a sliding lid"* | *"Will this break when I take the supports off?"* | *"What's loaded in my AMS?"* |
-| *"A wall bracket for a 32 mm pipe"* | *"Make it 12 cm tall. Does it still fit my A1 Mini?"* | *"How long is left?"* |
-| *"A door sign with my name, in two colors"* | *"How long will it take, and how much filament?"* | *"Tell me if anything goes wrong"* |
-| *"Find me a good cable organizer"* | *"Can I print this in PETG?"* | *"Is my print done?"* |
-
 ## Token City
 
 Turn your AI usage into something you can hold. You print a board for the month, then a small tower for each day, as tall as the day was busy. The numbers come from the session logs on your own computer; your messages are never read.
@@ -115,6 +109,8 @@ Turn your AI usage into something you can hold. You print a board for the month,
 ## Good to Know
 
 - **You need:** Python 3.10+ and [Bambu Studio](https://bambulab.com/en/download/studio), on macOS, Windows or Linux.
+- **No API key:** your agent writes the model itself. On a Mac it can also build one from a video around an object.
+- **You press Print:** the skill can't start, pause or change a print.
 - **Private:** your printer is read over your own network. No account, no telemetry. [Details](references/security.md)
 - **Best at:** functional parts and geometric designs. Lifelike figures and portraits are still hard for an agent to model.
 - **Still early:** the support check is a calculation and hasn't been confirmed by real prints yet.
