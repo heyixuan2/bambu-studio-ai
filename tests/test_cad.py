@@ -2,10 +2,13 @@
 
 import json
 
+import numpy as np
 import pytest
 import trimesh
 
 import cad
+from bambu_studio_ai.cad import _backend
+from bambu_studio_ai.color.pipeline import colorize
 from common import find_blender
 
 PLATE = """
@@ -142,3 +145,15 @@ bpy.context.object.hide_render = True
     scene = trimesh.load(part["coloured"])
     colours = {tuple(mesh.visual.material.baseColorFactor[:3]) for mesh in scene.geometry.values()}
     assert colours == {(255, 0, 0), (0, 0, 255)}
+
+
+def test_coloured_glb_reaches_colorize_upright_in_millimetres_and_in_its_colour(tmp_path):
+    # Regression: it was written in millimetres with Z up and with sRGB colours, so colorize
+    # saw a part a thousand times too large, lying on its side, and pink instead of red.
+    box = trimesh.creation.box((10, 20, 40))
+    linear = np.tile(np.array([178, 8, 8]) / 255, (len(box.faces), 1))
+    path = tmp_path / "box.glb"
+    _backend.coloured_scene([("box", box.vertices, box.faces, linear)]).export(path)
+    result = colorize(path)
+    assert np.ptp(result.vertices, axis=0) == pytest.approx([10, 20, 40], abs=0.01)
+    assert list(result.palette.hex) == ["#DA3232"]

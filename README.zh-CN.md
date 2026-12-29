@@ -116,7 +116,8 @@ AI     打完告诉我支撑好不好拆，我记下来，下次更准。
 
 <p align="center"><img src="docs/assets/risk-map.jpg" width="100%" alt="一个装饰车轮的 3D 风险图：22 处支撑里有 11 处（红色）拆的时候会弄断零件"></p>
 
-这个装饰车轮能正常切片，但清理支撑时会断：22 处支撑里，有 11 处（红色）比它托着的薄叶片还结实。
+这个装饰车轮能正常切片，但算下来清理支撑时会断：22 处支撑里，有 11 处（红色）粘得比薄叶片能承受的更牢；
+就算支撑几乎不粘，也还有 10 处会断。
 `prepare.py` 会拒绝它，并指出哪里该加厚、哪里该拆开打印。每个零件都会得到这样一页，可以旋转，可以切换到
 「Where it breaks」，也可以拖动滑块调整支撑粘得有多牢。
 
@@ -209,6 +210,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 |---|---|---|
 | [Bambu Studio](https://bambulab.com/zh/download/studio) | **`prepare.py` 必需**：切片、支撑、风险图、打印 | 官网安装包 |
 | [Blender 4+](https://www.blender.org/download/) | 摆件和有机造型；更精美的预览和转台动图 | 官网安装包 / `brew install --cask blender` |
+| Xcode 命令行工具（Mac） | 从视频或照片扫描 | `xcode-select --install` |
 | [build123d](https://build123d.readthedocs.io) | 带圆角的精确 CAD，可导出 STEP | `pip install build123d` |
 | `pymeshlab` | 更深度的网格修复 | `pip install pymeshlab` |
 

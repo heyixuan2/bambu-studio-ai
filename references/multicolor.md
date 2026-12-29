@@ -23,12 +23,14 @@ than the mesh) and the user wants to keep that detail.
 1. **Size only.** Ask how tall it should be. Don't ask the user to pick colours: they come from
    the texture. Colour limits the user volunteers ("only 3 colours", "I have white, black and
    red loaded") become `--max-colors 3` or `--colors "#FFFFFF,#161616,#C12E1F"`.
-2. **Get a coloured GLB.** `cad.py` writes one next to the mesh when the parts of the model have
-   materials (Blender) or colours (build123d, trimesh); a textured download works too:
+2. **Get a coloured GLB.** `cad.py` writes one next to the mesh when a **Blender** script gives its
+   objects materials (build123d and manifold3d parts come out in one colour); a textured download
+   works too:
    ```
    python3 scripts/cad.py mushroom.py -o mushroom.stl      # also writes mushroom.glb
    ```
-   Run `prepare.py` on the STL first, so that the shape is known to print.
+   Run `prepare.py` on the STL first, so that the shape is known to print. Its verdict is for that file:
+   the coloured project is sliced again in the app, with new supports, so say that it wasn't checked.
 3. **Colorize**:
    ```
    python3 scripts/colorize mushroom.glb --height 70 --json

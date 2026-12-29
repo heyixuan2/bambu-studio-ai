@@ -192,8 +192,9 @@ python3 scripts/bambu.py open hook_sliced.gcode.3mf
   supports are new and the risk page no longer applies.
 
 **Several colors:** pass the uncolored part through `prepare.py` first. Then turn the colored GLB (from
-`cad.py`, or a textured download) into a painted project with `colorize` and open that:
-[references/multicolor.md](references/multicolor.md). The user slices it in the app.
+a Blender script with materials, or a textured download) into a painted project with `colorize` and
+open that: [references/multicolor.md](references/multicolor.md). The user slices it in the app, so the
+risk page doesn't cover its supports.
 
 ### 6. Afterwards
 

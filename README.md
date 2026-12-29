@@ -139,8 +139,9 @@ Works with the agent you already use and reads your printer's status over **your
 
 <p align="center"><img src="docs/assets/risk-map.jpg" width="100%" alt="The 3D risk page for a decorative wheel: 11 of 22 supports, in red, break the part when pulled off"></p>
 
-This decorative wheel slices without complaint, and would break when you clean it up: 11 of its 22
-supports (red) are stronger than the thin blades they hold. `prepare.py` refuses it and says which
+This decorative wheel slices without complaint, and by this calculation would break when you clean it up:
+11 of its 22 supports (red) hold on harder than the thin blades can take, and 10 still do if they barely
+stick. `prepare.py` refuses it and says which
 places to thicken or print separately. Every part gets this page, and you can turn it, switch to
 *Where it breaks*, and move the slider for how hard supports stick.
 
@@ -250,6 +251,7 @@ Optional tools unlock more:
 |---|---|---|
 | [Bambu Studio](https://bambulab.com/en/download/studio) | **Needed for `prepare.py`**: slicing, supports, the risk map, printing | macOS `brew install --cask bambu-studio` · Windows/Linux installer, AppImage or Flatpak |
 | [Blender 4+](https://www.blender.org/download/) | Figures and organic shapes; nicer previews and turntable GIFs | macOS `brew install --cask blender` · Linux `snap install blender --classic` · Windows installer |
+| Xcode command line tools (Mac) | Scanning from video or photos | `xcode-select --install` |
 | [build123d](https://build123d.readthedocs.io) | Exact CAD with fillets, and STEP files | `pip install build123d` |
 | `pymeshlab` | Heavier mesh repair | `pip install pymeshlab` |
 

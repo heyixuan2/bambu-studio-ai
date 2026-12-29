@@ -19,7 +19,6 @@ Solid = Any
 _m3d = cast("Any", manifold3d)
 _trimesh = cast("Any", trimesh)
 _GREY = (0.8, 0.8, 0.8)
-_LINEAR_CUT = 0.0031308
 
 
 def to_solid(vertices: FloatArray, faces: IntArray) -> Solid | None:
@@ -65,21 +64,20 @@ def from_solid(solid: Solid) -> tuple[FloatArray, IntArray]:
 def coloured_scene(
     bodies: Sequence[tuple[str, FloatArray, IntArray, FloatArray | None]],
 ) -> trimesh.Scene:
-    """A scene with one plain-coloured mesh per body and colour (colours in linear RGB)."""
+    """One plain-coloured mesh per body and colour, as glTF wants it.
+
+    That is metres with Y up, and colours in linear RGB; the input is millimetres with Z up.
+    """
     scene = trimesh.Scene()
     for name, vertices, faces, colours in bodies:
+        upright = np.stack([vertices[:, 0], vertices[:, 2], -vertices[:, 1]], axis=1) / 1000
         of_face = np.tile(np.array(_GREY), (len(faces), 1)) if colours is None else colours
         palette, which = np.unique(of_face, axis=0, return_inverse=True)
         for number, colour in enumerate(palette):
-            mesh = trimesh.Trimesh(vertices, faces[which.ravel() == number], process=False)
+            mesh = trimesh.Trimesh(upright, faces[which.ravel() == number], process=False)
             material = _trimesh.visual.material.PBRMaterial(
-                baseColorFactor=[*(round(255 * _srgb(float(part))) for part in colour), 255]
+                baseColorFactor=[*(round(255 * float(part)) for part in np.clip(colour, 0, 1)), 255]
             )
             cast("Any", mesh).visual = _trimesh.visual.TextureVisuals(material=material)
             cast("Any", scene).add_geometry(mesh, node_name=f"{name}_{number}")
     return scene
-
-
-def _srgb(linear: float) -> float:
-    value = min(max(linear, 0.0), 1.0)
-    return 12.92 * value if value <= _LINEAR_CUT else 1.055 * value ** (1 / 2.4) - 0.055
