@@ -1,10 +1,10 @@
 """
 Shared constants, config loading, and utilities for Bambu Studio AI scripts.
-Eliminates duplication across analyze.py, generate.py, colorize/, preview.py,
+Eliminates duplication across analyze.py, prepare.py, colorize/, preview.py,
 slice.py, monitor.py, and bambu.py.
 """
 
-__version__ = "3.0.0"
+__version__ = "4.0.0"
 
 import argparse
 import os
@@ -126,8 +126,6 @@ ENV_TO_CONFIG = {
     "BAMBU_IP": "printer_ip",
     "BAMBU_SERIAL": "serial",
     "BAMBU_ACCESS_CODE": "access_code",
-    "BAMBU_3D_PROVIDER": "3d_provider",
-    "BAMBU_3D_API_KEY": "3d_api_key",
 }
 
 
@@ -160,7 +158,7 @@ def get_config(env_key, config_dict, config_key, default=""):
 
 # ─── Printer and material tables (legacy names) ─────────────────────
 #
-# analyze.py, generate.py and configure.py import these names. They are built on first
+# analyze.py, prepare.py and configure.py import these names. They are built on first
 # access (PEP 562 module __getattr__) from assets/printers.json and assets/materials.json
 # through bambu_studio_ai.hardware, so importing common reads nothing. New code should
 # call bambu_studio_ai.hardware directly.

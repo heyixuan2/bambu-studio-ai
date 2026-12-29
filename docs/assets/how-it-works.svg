@@ -61,46 +61,46 @@
     <rect x="436" y="128" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="452" y="154" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
     <g transform="translate(461 163) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></g>
-    <text x="502" y="170" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Parametric CAD</text>
-    <text x="502" y="190" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">exact mm, screw holes</text>
-    <text x="654" y="149" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">EXACT PART</text>
+    <text x="502" y="170" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Agent Writes CAD</text>
+    <text x="502" y="190" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">exact mm, no API key</text>
+    <text x="654" y="149" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">PARTS + FIGURES</text>
   </g>
   <g>
     <rect x="688" y="128" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="704" y="154" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
-    <g transform="translate(713 163) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></g>
-    <text x="754" y="170" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">AI Generation</text>
-    <text x="754" y="190" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">text or photo → 3D</text>
-    <text x="906" y="149" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">FIGURINE / PHOTO</text>
+    <g transform="translate(713 163) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c3-6 17-6 20 0-3 6-17 6-20 0z"/><circle cx="12" cy="12" r="3"/></g>
+    <text x="754" y="170" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Photo or Video</text>
+    <text x="754" y="190" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">model it or scan it</text>
+    <text x="906" y="149" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">EXPERIMENTAL</text>
   </g>
   <g>
     <rect x="184" y="280" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="200" y="306" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
     <g transform="translate(209 315) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.6 8.2-8 9-4.4-.8-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g>
-    <text x="250" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Check &amp; Repair</text>
-    <text x="250" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">scale, overhangs, fit</text>
+    <text x="250" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Check</text>
+    <text x="250" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">as asked for? printable?</text>
   </g>
   <g>
     <rect x="436" y="280" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="452" y="306" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
-    <g transform="translate(461 315) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="7.5" r="3.5"/><circle cx="7.5" cy="16.5" r="3.5"/><circle cx="16.5" cy="16.5" r="3.5"/></g>
-    <text x="502" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Multi-Color</text>
-    <text x="502" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">texture → AMS colors</text>
-    <text x="654" y="301" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">OPTIONAL</text>
+    <g transform="translate(461 315) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></g>
+    <text x="502" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Try Supports</text>
+    <text x="502" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">angles × support types</text>
   </g>
   <g>
     <rect x="688" y="280" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="704" y="306" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
-    <g transform="translate(713 315) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c3-6 17-6 20 0-3 6-17 6-20 0z"/><circle cx="12" cy="12" r="3"/></g>
-    <text x="754" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Preview Render</text>
-    <text x="754" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">see it before slicing</text>
+    <g transform="translate(713 315) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></g>
+    <text x="754" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">3D Risk Map</text>
+    <text x="754" y="342" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">will it break?</text>
+    <text x="906" y="301" text-anchor="end" font-family="'SF Mono',Menlo,Consolas,'Liberation Mono',monospace" font-size="9.5" letter-spacing="1.2" fill="#4E8A63">NO → FIX IT</text>
   </g>
   <g>
     <rect x="184" y="432" width="232" height="88" rx="14" fill="url(#card)" stroke="#1A402A"/>
     <rect x="200" y="458" width="36" height="36" rx="10" fill="#0F2819" stroke="#1C4A2E" stroke-width=".8"/>
     <g transform="translate(209 467) scale(.75)" fill="none" stroke="#00AE42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></g>
     <text x="250" y="474" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Bambu Studio</text>
-    <text x="250" y="494" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">you review and slice</text>
+    <text x="250" y="494" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif" font-size="12.5" fill="#7FA58C">opens already sliced</text>
   </g>
   <g>
     <rect x="432" y="428" width="240" height="96" rx="17" fill="none" stroke="#00AE42" stroke-opacity=".18" stroke-width="4"/>

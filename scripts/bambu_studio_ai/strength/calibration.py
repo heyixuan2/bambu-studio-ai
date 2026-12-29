@@ -16,7 +16,7 @@ from bambu_studio_ai.cad import _backend
 from bambu_studio_ai.strength.analysis import ASSUMED_BOND, BondRange
 from bambu_studio_ai.strength.removal import Removal
 
-#: Thickness of blade 1 to 4 (mm); they break at about 0.1, 0.3, 0.6 and 1 MPa.
+#: Thickness of blade 1 to 4 (mm); they break at about 0.13, 0.4, 0.8 and 1.3 MPa.
 BLADES_MM = (1.2, 2.0, 3.0, 4.0)
 _LENGTH, _WIDTH, _PITCH = 14.0, 10.0, 19.0
 _BLOCK_DEPTH, _BLOCK_HEIGHT, _UNDERSIDE = 14.0, 22.0, 12.0

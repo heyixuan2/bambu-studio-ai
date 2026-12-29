@@ -164,7 +164,7 @@ def main(argv=None):
         from bambu_studio_ai.strength.toolpaths import ToolpathError
 
         bond = BondRange(*args.bond, calibrated=False) if args.bond else saved_bond(args.sliced)
-        say(f"🔍 Analysing {args.sliced.name} (usually under a minute) ...")
+        say(f"🔍 Analysing {args.sliced.name} (1-3 minutes) ...")
         started = time.monotonic()
         report = analyse(args.sliced, bond, 0 if args.supports_only else DEFAULT_PRESSES,
                          args.cell)

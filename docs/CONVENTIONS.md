@@ -9,23 +9,25 @@ by a CI gate or checked in code review; a rule that can't be checked doesn't bel
 bambu-studio-ai/                 ← the repo root IS the skill (SKILL.md must stay here)
 ├── SKILL.md                     Agent playbook (≤ 300 lines). No implementation detail.
 ├── references/                  Loaded on demand by agents. Facts, procedures, formats.
-├── assets/                      Data files agents/scripts read (printers.json, filament palette).
+├── assets/                      Data files scripts read (printers, filaments, strengths, page template).
+├── .claude-plugin/, .codex-plugin/, .antigravity-plugin/, .agents/   Manifests; no logic.
 ├── scripts/
 │   ├── bambu_studio_ai/         The library. All logic lives here. Importable, typed, tested.
-│   │   ├── cli/                 argparse wiring per command; no business logic
-│   │   ├── generation/          providers/, download.py, postprocess.py
-│   │   ├── mesh/                analyze.py, repair.py, orient.py, units.py, io.py
-│   │   ├── cad/                 parametric helpers, CSG, code-CAD runner (build123d / manifold3d)
-│   │   ├── color/               texture → palette → segmentation → export
-│   │   ├── render/              previews (Blender backend + headless fallback)
-│   │   ├── printer/             Bambu LAN read-only client, printer/AMS registry
-│   │   ├── monitor/             print monitoring state machine
+│   │   ├── cad/                 run modelling code (Python or Blender), check and save its shape
+│   │   ├── scan/                video or photos → closed mesh (macOS photogrammetry)
+│   │   ├── mesh/                load, units, checks, repair, orient, score
+│   │   ├── verify/              print card, hole finder, comparison with card and photo
+│   │   ├── prepare/             orientations × supports, sliced and compared
+│   │   ├── strength/            supports from G-code, elastic solver, support removal, 3D page
+│   │   ├── slicing/             Bambu Studio's command line and profiles
+│   │   ├── color/               texture → palette → segmentation → painted project
+│   │   ├── render/              previews (Blender, Bambu Studio, built-in)
+│   │   ├── printer/, monitor/   read-only status, print monitoring
 │   │   ├── search/              per-site adapters → common schema
-│   │   ├── config.py            paths, settings, secrets (single source of truth)
-│   │   └── _version.py
-│   └── analyze.py, generate.py, …   Thin shims (≤ 15 lines): one sys.path insert, call main()
+│   │   └── hardware.py, filaments.py   registries read from assets/
+│   ├── common.py                paths, settings, secrets, exit codes
+│   └── prepare.py, cad.py, …    one file per command: arguments and printing, no logic of its own
 ├── tests/                       pytest; unit + golden-file + CLI contract tests
-├── evals/                       agent-behaviour evals (prompts + assertions), run in CI
 └── docs/                        human docs (this file, ROADMAP, CHANGELOG, assets for README)
 ```
 
@@ -66,8 +68,8 @@ example configs) lives in the repo root tree, because everything in it ships.
   module scope. Modules expose functions; `main()` does the work.
 - **No subprocess calls to sibling scripts.** `monitor.py` shelling out to `bambu.py status` is
   the anti-pattern. Import the function.
-- **Optional dependencies are optional.** Blender, Bambu Studio, pymeshlab, an AI
-  provider key: their absence degrades one feature with a clear message and never breaks another.
+- **Optional dependencies are optional.** Blender, Bambu Studio, pymeshlab, 
+  build123d: their absence degrades one feature with a clear message and never breaks another.
 - **Every external call has a timeout.** HTTP, MQTT connect, subprocesses, Blender.
 - **No swallowed exceptions.** `except Exception: pass` is banned (ruff `S110`/`BLE001`). Catch
   what you expect, log the rest with context, re-raise or return a typed failure.
@@ -79,7 +81,7 @@ example configs) lives in the repo root tree, because everything in it ships.
 ## 4. CLI contract (what agents depend on)
 
 - One style: `kebab-case` flags (`--max-colors`, not `--max_colors`). Subcommands where a tool has
-  more than one verb (`bambu status`, `generate text`). `--help` on everything, including the
+  more than one verb (`bambu status`, `calibrate make`). `--help` on everything, including the
   top level, and it must print help, not run.
 - `--json` on every command that produces data. When `--json` is set, **stdout is exactly one JSON
   document** and every human message goes to stderr. Schemas are documented in
@@ -99,11 +101,11 @@ example configs) lives in the repo root tree, because everything in it ships.
 - Behaviour over smoke. A `--help` test is fine; it doesn't count as coverage of the command.
 - Every bug fix ships with a regression test named after the bug.
 - Geometry tests assert numbers (extents, volume, body count), not "file exists".
-- No live network in unit tests. Provider backends are tested against recorded responses
-  (`tests/fixtures/providers/*.json`); one opt-in `@pytest.mark.live` suite runs with real keys.
+- No live network in unit tests: search is tested against recorded responses. Tests that need the
+  network, Bambu Studio or Blender are opt-in (`-m network`, `-m slicer`, `-m blender`).
+- Numbers a user might rely on (stress, bond, fit) are tested against a formula or a measured
+  part, not against the code's own earlier output.
 - Golden files for CLI `--json` output schemas.
-- Agent evals (`evals/`) run against SKILL.md changes: realistic prompts, assertions on the files
-  produced and the steps taken.
 
 ## 6. Docs
 

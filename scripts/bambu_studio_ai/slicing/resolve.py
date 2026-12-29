@@ -267,7 +267,7 @@ def find_filament(library: ProfileLibrary, machine: Candidate, material: str | N
     current machine). A type such as ``"PETG"`` picks the machine's default if it is of
     that type, else Bambu Studio's "Generic" preset for it, which is what the slicer
     offers for spools of unknown brand. A preset name ("Bambu PETG HF") may be given
-    with or without its ``@BBL …`` suffix.
+    without its ``@BBL …`` suffix and without "Bambu".
 
     Raises:
         ResolveError: nothing compatible matches; the message lists the usable types.
@@ -292,6 +292,10 @@ def find_filament(library: ProfileLibrary, machine: Candidate, material: str | N
         return default
     if same_type:
         return min(same_type, key=_filament_rank)
+    # Bambu Lab's own filaments are usually called by their name alone: "PLA Matte".
+    branded = [c for c in candidates if _base_name(c[0]).casefold() == f"bambu {wanted}"]
+    if branded:
+        return min(branded, key=lambda c: (c[0] not in defaults, c[0]))
     raise ResolveError(
         f"No {material} filament profile for {machine_name}. "
         f"Materials: {', '.join(material_types(candidates))}. "

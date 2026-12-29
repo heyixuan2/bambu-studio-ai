@@ -37,10 +37,10 @@ which is for comparing two versions of a part.
 
 `<name>_risk.html` is one file that opens in any browser, offline. Drag to turn it.
 
-- **Weak places:** the redder, the less push with a fingertip breaks it there.
-- **Supports:** the real supports from Bambu Studio's G-code, line by line. Red ones stick to a place
-  that breaks before the support lets go.
+- **Taking supports off:** the real supports from Bambu Studio's G-code, line by line. Red ones break the
+  part when pulled, orange ones are close, blue ones come off.
 - **Slider:** how hard supports stick. Move it to see which supports become a problem.
+- **Where it breaks:** the redder, the less push with a fingertip breaks it there.
 
 `risk.py cat_sliced.3mf` makes the page for any sliced file with one part on one plate.
 
@@ -67,8 +67,10 @@ places.
   the user that a hook or a bracket will hold a given weight because of them.
 - The part is treated as solid plastic, held at its base. Thin infill makes it weaker than shown.
 - Strengths come from Bambu Lab's data sheets, across the layers, where a print is weakest. For a
-  filament without a sheet the value of its closest relative is used, and the output says so.
-- Against beam formulas the calculation is within about 12 % on 2 mm walls and 20 % on 1.2 mm walls.
+  filament without a sheet here, the weakest known one of its type stands in, and the output says so.
+- Against beam formulas the calculation is within about 12 % on upright 2 mm walls and
+  20 % on 1.2 mm ones. For tilted 1.2 mm walls it reads up to 28 % too low in the coarser grid that large
+  parts need.
 - **How hard supports stick isn't published anywhere we found.** Until it is measured, 0.1 to 1 MPa is
   assumed. A part that breaks even at 0.1 is a "no"; one that breaks somewhere in between is a
   warning.

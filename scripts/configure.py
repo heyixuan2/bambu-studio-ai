@@ -10,7 +10,7 @@ Usage:
   python3 scripts/configure.py set model "A1 Mini"        # Non-secret setting
   python3 scripts/configure.py set printer_ip 192.168.1.50 serial 01P00A000000000
   printf '%s' "$CODE" | python3 scripts/configure.py secret access_code   # Secret from stdin
-  python3 scripts/configure.py secret 3d_api_key --value msy_xxx          # Secret from argument
+  python3 scripts/configure.py secret access_code --value 12345678        # Secret from argument
   python3 scripts/configure.py unset output_dir
   python3 scripts/configure.py migrate                    # Move v1.x files out of the skill folder
 """
@@ -22,13 +22,10 @@ import shutil
 import sys
 
 from bambu_studio_ai import hardware
-from bambu_studio_ai.generation.providers import PROVIDER_NAMES
 from common import use_utf8_stdio
 from common import (
     SKILL_DIR, ENV_TO_CONFIG, home_dir, user_file, write_private_json,
 )
-
-PROVIDERS = list(PROVIDER_NAMES)  # meshy, tripo, rodin
 
 # key -> validator/coercer. Unknown keys are accepted with a warning.
 CONFIG_KEYS = {
@@ -36,15 +33,18 @@ CONFIG_KEYS = {
     "printer_ip": str,
     "serial": str,
     "printer_name": str,
-    "3d_provider": lambda v: _choice(v.lower(), PROVIDERS),
-    "rodin_tier": str,
     "output_dir": str,
     "preferred_format": lambda v: _choice(v.lower(), ["3mf", "stl", "obj"]),
     "monitor_interval": int,
     "monitor_level": str,
     "monitor_enabled": lambda v: _bool(v),
 }
-SECRET_KEYS = ["access_code", "3d_api_key"] + [f"{p}_api_key" for p in PROVIDERS]
+SECRET_KEYS = ["access_code"]
+# Settings of the generation services (Meshy, Tripo, Rodin) that v3 used.
+REMOVED_KEYS = ("3d_provider", "rodin_tier", "3d_api_key", "meshy_api_key", "tripo_api_key",
+                "rodin_api_key")
+REMOVED_MESSAGE = ("'{key}' was removed in v4.0: parts are modelled by the agent (scripts/cad.py), "
+                   "without a generation service or key.")
 
 LEGACY_FILES = {
     "config.json": "config.json",
@@ -123,6 +123,11 @@ def cmd_show():
     for k, v in sec.items():
         print(f"  {k:18s} {_mask(v)}")
 
+    unused = [k for k in (*cfg, *sec) if k in REMOVED_KEYS]
+    if unused:
+        print(f"\nNo longer used since v4.0: {', '.join(unused)}. "
+              f"Remove with: configure.py unset {' '.join(unused)}")
+
     overrides = [k for k in ENV_TO_CONFIG if os.environ.get(k)]
     if overrides:
         print(f"\nEnvironment overrides active: {', '.join(overrides)}")
@@ -148,6 +153,9 @@ def cmd_set(pairs):
         return 2
     cfg = _read("config.json")
     for key, raw in zip(pairs[::2], pairs[1::2]):
+        if key in REMOVED_KEYS:
+            print(f"❌ {REMOVED_MESSAGE.format(key=key)}")
+            return 2
         if key in SECRET_KEYS:
             print(f"❌ '{key}' is a secret — use: configure.py secret {key}")
             return 2
@@ -177,6 +185,9 @@ def cmd_unset(keys):
 
 
 def cmd_secret(name, value=None):
+    if name in REMOVED_KEYS:
+        print(f"❌ {REMOVED_MESSAGE.format(key=name)}")
+        return 2
     if name not in SECRET_KEYS:
         print(f"❌ Unknown secret '{name}'. Known: {', '.join(SECRET_KEYS)}")
         return 2
@@ -229,7 +240,7 @@ def main():
     p = sub.add_parser("unset", help="Remove settings or secrets")
     p.add_argument("keys", nargs="+")
     p = sub.add_parser("secret", help="Store a secret (value from --value or stdin)")
-    p.add_argument("name", choices=SECRET_KEYS)
+    p.add_argument("name", help=", ".join(SECRET_KEYS))
     p.add_argument("--value", default=None)
     sub.add_parser("migrate", help="Move v1.x config/secrets/certs out of the skill folder")
     sub.add_parser("path", help="Print the config directory")

@@ -42,7 +42,7 @@ headline figure on the spec sheet (shown as "spec").
 
 ## How the scripts use this
 
-- **Fit check** (`analyze.py`, and the size hint in `generate.py`): a part must fit the region every
+- **Fit check** (`analyze.py` and `prepare.py`): a part must fit the region every
   nozzle reaches (the "both" region on two-nozzle printers, the plate otherwise), less 5 mm on each side
   in X and Y for a brim (Bambu Studio's default brim width). The height is not reduced.
 - **Material check** (`analyze.py --material X`): materials that need an enclosure are flagged on

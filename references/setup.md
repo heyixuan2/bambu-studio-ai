@@ -1,8 +1,8 @@
 # First-Time Setup
 
-Nothing here is required to search, design, check or preview models. Setup adds three things:
-the printer model (build volume and material limits), printer status (read-only), and AI
-generation keys.
+Nothing here is required to search, design, check or preview models. Setup adds two things:
+the printer model (build volume and material limits) and printer status (read-only). No API key is
+needed: the agent models parts itself.
 
 Check the current state first:
 
@@ -18,16 +18,15 @@ lost if the conversation ends halfway.
 
 1. [Printer model](#1-printer-model)
 2. [Printer status (optional)](#2-printer-status-optional)
-3. [AI generation (optional)](#3-ai-generation-optional)
-4. [Verify](#4-verify)
+3. [Verify](#3-verify)
 5. [Settings reference](#settings-reference)
 6. [Where files live](#where-files-live)
 
 ## 1. Printer model
 
 One of: `A1 Mini`, `A1`, `A2L`, `P1P`, `P1S`, `P2S`, `X1C`, `X1E`, `X2D`, `H2C`, `H2S`, `H2D`,
-`H2D Pro` (case-insensitive). The model sets build-volume and temperature limits for generation,
-analysis and slicing.
+`H2D Pro` (case-insensitive). The model sets the build volume and temperature limits, and picks the
+profiles for slicing.
 
 ```
 python3 scripts/configure.py set model "A1 Mini"
@@ -68,26 +67,7 @@ printing. This skill doesn't ask users to do that. Prints start from Bambu Studi
 (`bambu.py open model.3mf`, then **Print**), and pausing or cancelling happens on the printer
 screen or in Bambu Handy.
 
-## 3. AI generation (optional)
-
-Only needed for text-to-3D and image-to-3D. Providers:
-
-| Provider | `3d_provider` value | Notes |
-|---|---|---|
-| Meshy | `meshy` | Default. Text and image. API access needs a paid Meshy plan |
-| Tripo | `tripo` | Text and image. Separate API credits (new accounts get trial credits) |
-| Hyper3D Rodin | `rodin` | Text and image. API access depends on the Rodin plan |
-
-```
-python3 scripts/configure.py set 3d_provider meshy
-printf '%s' "$KEY" | python3 scripts/configure.py secret meshy_api_key
-```
-
-Keys are stored per provider (`meshy_api_key`, `tripo_api_key`, `rodin_api_key`); `3d_api_key` is
-a fallback for whichever provider is active. Details, pricing and formats:
-[3d-generation-apis.md](3d-generation-apis.md).
-
-## 4. Verify
+## 3. Verify
 
 Ask before contacting the printer, then:
 
@@ -97,8 +77,8 @@ python3 scripts/bambu.py ams         # loaded filaments only
 python3 scripts/doctor.py            # local dependencies and tools
 ```
 
-Finish with a short summary: printer model, whether status works, the generation provider, and
-anything still missing, such as Bambu Studio or Blender.
+Finish with a short summary: printer model, whether status works, and anything
+still missing, such as Bambu Studio or Blender.
 
 ## Settings reference
 
@@ -108,24 +88,25 @@ anything still missing, such as Bambu Studio or Blender.
 |---|---|---|
 | `model` | printer model | Build volume, material and temperature limits |
 | `printer_ip`, `serial` | | Printer status over the local network |
-| `3d_provider`, `rodin_tier` | | AI generation |
 | `output_dir` | path | Where generated files go (default `./bambu-output`) |
 
-`.secrets.json` (chmod 600): `access_code`, `<provider>_api_key`, `3d_api_key`.
+`.secrets.json` (chmod 600): `access_code`.
 
 Environment variables override both files: `BAMBU_MODEL`, `BAMBU_IP`, `BAMBU_SERIAL`,
-`BAMBU_ACCESS_CODE`, `BAMBU_3D_PROVIDER`, `BAMBU_3D_API_KEY`, `BAMBU_OUTPUT_DIR`,
-`BAMBU_STUDIO_AI_HOME`.
+`BAMBU_ACCESS_CODE`, `BAMBU_OUTPUT_DIR`, `BAMBU_STUDIO_AI_HOME`.
 
 ## Where files live
 
 | What | Location | Override |
 |---|---|---|
-| Config, secrets, monitor state | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
-| Generated models, previews, monitor events | `./bambu-output/` (current directory) | `BAMBU_OUTPUT_DIR` or `output_dir` |
+| Config, secrets, monitor state, support measurements, print results | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
+| Monitor events | `./bambu-output/` (current directory) | `BAMBU_OUTPUT_DIR` or `output_dir` |
 
 User state is kept outside the skill folder on purpose. Agents install skills into
 directories that get replaced on update (`npx skills update`, `git pull`).
+
+**Upgrading from v3:** the generation providers are gone. Old `3d_provider` and API-key entries are
+ignored; `configure.py show` lists them so that you can delete them.
 
 **Upgrading from v1.x:** older versions kept `config.json` and `.secrets.json` inside the skill
 folder. Those files are still read. Move them to the new location with:

@@ -10,7 +10,7 @@ holds one filament per colour; you only map them to AMS slots. Pure Python, no B
 |---|---|---|
 | Who picks the colours | The script (or you, with `--colors`), before Bambu Studio opens | Bambu Studio, when it converts the texture to paint on import |
 | What you can show the user first | Palette, share per colour, nearest Bambu filament, preview PNG | Nothing until it is open in Bambu Studio |
-| Colour boundaries | Per triangle: as fine as the mesh (AI models have 100k+ triangles) | Bambu Studio's own conversion |
+| Colour boundaries | Per triangle: as fine as the mesh | Bambu Studio's own conversion |
 | Works for | GLB, glTF, OBJ with a base-colour texture, material colours or vertex colours | GLB with a texture |
 
 Use `colorize` by default: the agent can report the colours, limit them to the user's AMS and
@@ -23,24 +23,26 @@ than the mesh) and the user wants to keep that detail.
 1. **Size only.** Ask how tall it should be. Don't ask the user to pick colours: they come from
    the texture. Colour limits the user volunteers ("only 3 colours", "I have white, black and
    red loaded") become `--max-colors 3` or `--colors "#FFFFFF,#161616,#C12E1F"`.
-2. **Generate** (text or image). The provider returns a textured GLB:
+2. **Get a coloured GLB.** `cad.py` writes one next to the mesh when the parts of the model have
+   materials (Blender) or colours (build123d, trimesh); a textured download works too:
    ```
-   python3 scripts/generate.py text "red and white toy mushroom" --wait --height 70
+   python3 scripts/cad.py mushroom.py -o mushroom.stl      # also writes mushroom.glb
    ```
+   Run `prepare.py` on the STL first, so that the shape is known to print.
 3. **Colorize**:
    ```
-   python3 scripts/colorize model.glb --height 70 --json
+   python3 scripts/colorize mushroom.glb --height 70 --json
    ```
-   Writes `model_multicolor.3mf` and `model_multicolor_preview.png` next to the input. With
+   Writes `mushroom_multicolor.3mf` and `mushroom_multicolor_preview.png` next to the input. With
    `--json`, stdout is one object: `output_file`, `preview_file`, `size_mm`, `metric`
    (`CIEDE2000`), `warnings`, and `colors`: for each filament its `hex`, `area_pct` and
    `suggested_filament` (`line`, `name`, `hex`, `delta_e`). Take paths from there.
-4. **Check** with `python3 scripts/analyze.py model_multicolor.3mf` for the report only. Its
+4. **Check** with `python3 scripts/analyze.py mushroom_multicolor.3mf` for the report only. Its
    repaired or re-oriented copies don't keep the paint, so fix problems on the GLB and colorize
    again.
 5. **Send one consolidated report** (template below) with the preview and wait for the answer.
    If they want changes, re-run colorize with adjusted options and report again.
-6. **Open** it: `python3 scripts/bambu.py open model_multicolor.3mf` (see
+6. **Open** it: `python3 scripts/bambu.py open mushroom_multicolor.3mf` (see
    [importing](#importing-into-bambu-studio)).
 
 ## Report template
@@ -100,7 +102,7 @@ Z-up millimetres and centred on the plate.
 ## Importing into Bambu Studio
 
 1. Open the `.3mf` as a project (double-click it, File → Open Project, or
-   `python3 scripts/bambu.py open model_multicolor.3mf`). It is a Bambu Studio project, so the
+   `python3 scripts/bambu.py open mushroom_multicolor.3mf`). It is a Bambu Studio project, so the
    plate shows the model already coloured and the filament list shows one filament per colour.
 2. The project uses the Bambu Lab A1 0.4 mm profiles with Bambu PLA Basic. For another printer,
    pick it in the printer list: the filaments and the paint stay. On an A1 mini, press Arrange (A)
