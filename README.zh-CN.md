@@ -159,6 +159,24 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 ---
 
+## 选 v4 还是 v3？
+
+`main` 是 v4。旧版保留在 [`v3` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v3)，给还想用生成服务的人。
+
+| | v4（`main`） | v3（`v3` 分支） |
+|---|---|---|
+| 模型从哪来 | 搜索、AI 写代码建模，或在 Mac 上扫描 | 搜索、Meshy / Tripo / Rodin，或 `parametric.py` |
+| 建模要 API key 吗 | 不用 | 用生成服务时要自己的 key |
+| 更适合 | 功能件和简单造型 | 精细手办、要很像照片的模型 |
+| 和你的要求核对 | 尺寸、孔位、壁厚 | 只核对尺寸 |
+| 支撑 | 比较多种摆放和支撑类型，并计算拆支撑会不会弄断零件 | 只提示悬空，不检查拆支撑 |
+| 打开的文件 | 已切片，打印板、层高、墙数、填充和支撑都设好 | 用 Bambu Studio 标准设置切片 |
+| 状态 | 当前版本，还没有经过真实打印验证 | 保持原样，不再加新功能 |
+
+想装 v3：`npx skills add heyixuan2/bambu-studio-ai#v3`。命令有哪些变化，见[安装细节](#安装细节)里的「从 v3 升级」。
+
+---
+
 ## 你可以这样说
 
 | 做东西 | 检查 / 修模型 | 打印与监控 |
@@ -307,7 +325,7 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
   没下载完的任务请在升级前取回。以前存的 API key 不再使用，`configure.py show` 会列出来，方便你删除。
 - **去掉了 `parametric.py`。** 改为由 AI 写 build123d 或 manifold3d 代码，用 `cad.py` 运行。
 - **新的主命令是 `prepare.py`。** `analyze.py`、`slice.py`、`colorize`、`preview.py` 用法不变。
-- 想留在 v3，请切换到 [`v3.0.0` 标签](https://github.com/heyixuan2/bambu-studio-ai/tree/v3.0.0)。
+- 想留在 v3，请从 [`v3` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v3)安装：`npx skills add heyixuan2/bambu-studio-ai#v3`。
 
 </details>
 

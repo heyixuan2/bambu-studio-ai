@@ -184,6 +184,26 @@ status, say *"set up my Bambu printer"* and the agent walks you through it in ab
 
 <br>
 
+## v4 or v3?
+
+`main` is v4. The older version stays on the [`v3` branch](https://github.com/heyixuan2/bambu-studio-ai/tree/v3) for anyone who wants the
+generation services.
+
+| | v4 (`main`) | v3 (`v3` branch) |
+|---|---|---|
+| Models come from | Search, code the agent writes, or a scan on a Mac | Search, Meshy, Tripo or Rodin, or `parametric.py` |
+| API key for models | Not needed | Your own, for the generation services |
+| Best at | Functional parts and simple shapes | Detailed figures, and likeness to a photo |
+| Checked against your request | Size, holes and wall thickness | Size only |
+| Supports | Compares orientations and support types, and calculates whether removing them breaks the part | Overhangs are reported, removal isn't checked |
+| File you open | Already sliced, with plate, layers, walls, infill and supports set | Sliced with Bambu Studio's standard settings |
+| Status | Current. Not yet confirmed by a real print | Kept as it is, no new features |
+
+To install v3 instead: `npx skills add heyixuan2/bambu-studio-ai#v3`. Changes to commands are under
+[Upgrading from v3](#install-details).
+
+<br>
+
 ## Things You Can Ask
 
 | Make Something | Check or Fix a Model | Print and Watch |
@@ -357,7 +377,7 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
   ignored, and `configure.py show` lists them so that you can delete them.
 - **`parametric.py` is gone.** The agent writes build123d or manifold3d code and runs it with `cad.py`.
 - **`prepare.py` is the new main command.** `analyze.py`, `slice.py`, `colorize` and `preview.py` work as before.
-- To stay on v3, check out the [`v3.0.0` tag](https://github.com/heyixuan2/bambu-studio-ai/tree/v3.0.0).
+- To stay on v3, install from the [`v3` branch](https://github.com/heyixuan2/bambu-studio-ai/tree/v3): `npx skills add heyixuan2/bambu-studio-ai#v3`.
 
 </details>
 
