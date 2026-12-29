@@ -1,4 +1,9 @@
 <a id="top"></a>
+
+> [!NOTE]
+> 这是 **v3**，保持原样，留给还想用 Meshy、Tripo、Rodin 的人。当前版本是
+> [`main` 上的 v4](https://github.com/heyixuan2/bambu-studio-ai/blob/main/README.zh-CN.md)，区别见[对照表](https://github.com/heyixuan2/bambu-studio-ai/blob/main/README.zh-CN.md#选-v4-还是-v3)。
+
 <img src="docs/assets/readme-header-zh.svg" width="100%" alt="Bambu Lab AI">
 
 <div align="center">
@@ -116,7 +121,7 @@ AI     检测到打印开始。每 30 分钟给你一次进度，卡住了会提
 **1. 把 skill 装进你的 AI 助手**
 
 ```bash
-npx skills add heyixuan2/bambu-studio-ai
+npx skills add heyixuan2/bambu-studio-ai#v3
 ```
 
 它会自动识别你装了哪些 AI 助手并放到正确位置。加 `-g` 装到全局。
@@ -189,9 +194,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 ## 接下来
 
-**v4** 正在 [`v4` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v4)上开发，目标只有一个：让拓竹打印机一次打成功。目前已经能用的是：
-层高、墙数、填充、支撑和打印板都由 AI 提前设好，交给你的文件在 Bambu Studio 里打开就是切好的，
-可以直接点「打印」。v4 完成之前，`main` 一直是 v3。
+v3 不再加新功能，后续开发都在 [`main` 上的 v4](https://github.com/heyixuan2/bambu-studio-ai/blob/main/README.zh-CN.md)。
 
 ---
 
@@ -214,7 +217,7 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 克隆到你所用助手的 skills 目录，文件夹名**必须**是 `bambu-studio-ai`。
 
 ```bash
-git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bambu-studio-ai
+git clone -b v3 https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bambu-studio-ai
 ```
 
 | 助手 | 全局 | 单个项目 |

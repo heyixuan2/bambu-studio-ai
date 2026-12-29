@@ -1,4 +1,9 @@
 <a id="top"></a>
+
+> [!NOTE]
+> This is **v3**, kept as it is for anyone who wants Meshy, Tripo or Rodin. The current version is
+> [v4 on `main`](https://github.com/heyixuan2/bambu-studio-ai); [what's different](https://github.com/heyixuan2/bambu-studio-ai#v4-or-v3).
+
 <img src="docs/assets/readme-header.svg" width="100%" alt="Bambu Lab AI">
 
 <div align="center">
@@ -139,7 +144,7 @@ Works with the agent you already use and reads your printer's status over **your
 looks. Add `-g` for all projects, or see the [manual install](#install-details).
 
 ```bash
-npx skills add heyixuan2/bambu-studio-ai
+npx skills add heyixuan2/bambu-studio-ai#v3
 ```
 
 **2 · Install the Python Dependencies.** Skill installers copy files but don't install packages.
@@ -226,10 +231,7 @@ Optional tools unlock more:
 
 ## What's Next
 
-**v4** is being built on the [`v4` branch](https://github.com/heyixuan2/bambu-studio-ai/tree/v4), with one goal: parts that print right the first
-time on Bambu Lab printers. Working there today: the agent sets layer height, walls, infill,
-supports and the build plate, and hands you a file that opens in Bambu Studio already sliced, with
-the Print button ready. `main` stays on v3 until v4 is finished.
+v3 gets no new features. Development continues in [v4 on `main`](https://github.com/heyixuan2/bambu-studio-ai).
 
 <br>
 
@@ -253,7 +255,7 @@ the Print button ready. `main` stays on v3 until v4 is finished.
 Clone into your agent's skills folder. The folder must be named `bambu-studio-ai`.
 
 ```bash
-git clone https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bambu-studio-ai
+git clone -b v3 https://github.com/heyixuan2/bambu-studio-ai.git ~/.claude/skills/bambu-studio-ai
 ```
 
 | Agent | For all projects | For one project |
