@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><!--TITLE--></title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2126;color:#e9edf1;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav{position:fixed;left:12px;top:12px;display:flex;gap:4px;background:#2a3038;padding:4px;border-radius:10px}
+button{font:inherit;color:#c4ccd5;background:none;border:0;border-radius:7px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#e9edf1;color:#1d2126}
+button:focus-visible,input:focus-visible{outline:2px solid #7db4ff}
+section{position:fixed;left:12px;bottom:12px;max-width:min(410px,calc(100% - 24px));background:#2a3038;border-radius:12px;padding:14px 16px}
+h1{font-size:17px;margin:0 0 4px;overflow-wrap:anywhere}
+p{margin:4px 0;color:#c4ccd5}
+b{color:#fff}
+label{display:block;margin-top:8px;color:#c4ccd5}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#ff332b}
+.fine{font-size:12px;margin-top:8px}
+.key{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#c4ccd5}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#pin{position:fixed;transform:translate(-50%,calc(-100% - 12px));background:#fff;color:#1d2126;border-radius:8px;padding:3px 9px;font-size:13px;white-space:nowrap;pointer-events:none}
+#pin:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:#fff}
+</style>
+<canvas id="view"></canvas>
+<nav id="modes"></nav>
+<div id="pin" hidden></div>
+<section id="card"></section>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const zh = (navigator.language || "").toLowerCase().startsWith("zh");
+if (zh) document.documentElement.lang = "zh";
+const say = (en, cn) => zh ? cn : en;
+const $ = selector => document.querySelector(selector);
+const canvas = $("#view");
+const gl = canvas.getContext("webgl2", {antialias: true, preserveDrawingBuffer: true});
+const layers = DATA.layers;
+let mode = DATA.push && (!DATA.parts.length || location.hash === "#weak") ? "weak" : "supports";
+let bond = Math.sqrt(DATA.bond.low * DATA.bond.high), yaw = .7, pitch = .35, zoom = 1, scene = null;
+
+function program(vertex, fragment) {
+  const made = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader, "#version 300 es\n" + text);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(made, shader);
+  }
+  gl.linkProgram(made);
+  return {made, at: name => gl.getUniformLocation(made, name)};
+}
+const PAINT = "precision mediump float;in vec3 k;out vec4 f;void main(){f=vec4(k,1.);}";
+const LIGHT = `float light(vec3 n){return .42+.5*max(dot(n,normalize(vec3(.3,.7,.8))),0.)+.18*max(dot(n,normalize(vec3(-.8,.2,.3))),0.);}
+float value(float c){return c*6.-3.;}`;
+const part = gl && program(`layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 c;
+uniform mat4 view;uniform mat3 turn;uniform float supports,bond;out vec3 k;${LIGHT}
+vec3 push(float v){vec3 a=vec3(.84,.15,.16),o=vec3(1.,.5,.05),y=vec3(.98,.84,.31),w=vec3(.69,.745,.8);
+return v<1.176?mix(a,o,clamp((v-.7)/.477,0.,1.)):v<1.6?mix(o,y,(v-1.176)/.426):mix(y,w,clamp((v-1.6)/.477,0.,1.));}
+void main(){gl_Position=view*vec4(p,1.);float d=value(c.y)-bond;
+vec3 pull=d<0.?vec3(.9,.13,.13):mix(vec3(1.,.55,.1),vec3(.8),clamp(d/.4,0.,1.));
+k=mix(push(value(c.x)),pull,supports)*light(turn*n);}`, PAINT);
+// One bead per printed support segment, at its real line width and layer height.
+const bead = gl && program(`layout(location=0) in vec3 a;layout(location=1) in vec3 b;layout(location=2) in vec2 ma;layout(location=3) in vec2 mb;layout(location=4) in vec4 q;
+uniform mat4 view;uniform mat3 turn;uniform vec3 origin;uniform float size,bond;out vec3 k;${LIGHT}
+void main(){if(q.w<.5){gl_Position=vec4(2,2,2,1);k=vec3(0);return;}
+int c=(gl_VertexID>>1)&3;bool far=(gl_VertexID&1)==1;float side=(c==0||c==3)?-1.:1.,top=c<2?1.:0.;
+vec2 m=(far?mb:ma)/60.;vec3 p=origin+(far?b:a)*size;p.xy+=m*side*q.x*.005;p.z-=(1.-top)*q.y*.01;gl_Position=view*vec4(p,1);
+vec3 n=normalize(vec3(normalize(m+1e-6)*side,top>.5?.55:-.55));float d=value((q.w-1.)/254.)-bond;
+k=(d<0.?vec3(1.,.2,.17):d<.4?vec3(1.,.6,.15):vec3(.31,.61,1.))*light(turn*n);}`, PAINT);
+
+async function unpack(text) {
+  const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function attribute(place, count, type, stride, offset, normalised = false, perInstance = false) {
+  gl.enableVertexAttribArray(place);
+  gl.vertexAttribPointer(place, count, type, normalised, stride, offset);
+  if (perInstance) gl.vertexAttribDivisor(place, 1);
+}
+function upload(data) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+}
+async function load() {
+  const packed = new Uint16Array((await unpack(DATA.mesh.points)).buffer);
+  const shades = await unpack(DATA.colours);
+  const points = new Float32Array(packed.length), normals = new Float32Array(packed.length);
+  const colours = new Uint8Array(packed.length / 3 * 2);
+  for (let i = 0; i < packed.length; i++) points[i] = DATA.mesh.origin[i % 3] + packed[i] * DATA.mesh.step;
+  for (let i = 0; i < points.length; i += 9) {
+    const [a, b, c, x, y, z] = [3, 4, 5, 6, 7, 8].map(j => points[i + j] - points[i + j % 3]);
+    const n = [b * z - c * y, c * x - a * z, a * y - b * x], size = Math.hypot(...n) || 1;
+    for (let j = 0; j < 9; j++) normals[i + j] = n[j % 3] / size;
+    for (let j = 0; j < 6; j++) colours[i / 9 * 6 + j] = shades[i / 9 * 2 + j % 2];
+  }
+  const mesh = gl.createVertexArray();
+  gl.bindVertexArray(mesh);
+  upload(points); attribute(0, 3, gl.FLOAT, 0, 0);
+  upload(normals); attribute(1, 3, gl.FLOAT, 0, 0);
+  upload(colours); attribute(2, 2, gl.UNSIGNED_BYTE, 0, 0, true);
+  let lines = null, beads = 0;
+  if (DATA.supports) {
+    const data = await unpack(DATA.supports.points);
+    lines = gl.createVertexArray();
+    gl.bindVertexArray(lines);
+    upload(data);
+    attribute(0, 3, gl.UNSIGNED_SHORT, 12, 0, false, true);
+    attribute(1, 3, gl.UNSIGNED_SHORT, 12, 12, false, true);
+    attribute(2, 2, gl.BYTE, 12, 6, false, true);
+    attribute(3, 2, gl.BYTE, 12, 18, false, true);
+    attribute(4, 4, gl.UNSIGNED_BYTE, 12, 8, false, true);
+    beads = data.length / 12 - 1;
+  }
+  gl.bindVertexArray(null);
+  scene = {mesh, corners: points.length / 3, lines, beads};
+}
+
+let waiting = false;
+function draw() {
+  if (waiting) return;
+  waiting = true;
+  requestAnimationFrame(() => { waiting = false; if (scene) paint(); });
+}
+function paint() {
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const width = canvas.clientWidth * ratio | 0, height = canvas.clientHeight * ratio | 0;
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  gl.viewport(0, 0, width, height);
+  gl.clearColor(.114, .13, .149, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  const middle = DATA.low.map((v, i) => (v + DATA.high[i]) / 2);
+  const radius = Math.hypot(...DATA.low.map((v, i) => DATA.high[i] - v)) / 2;
+  const aspect = width / height, focus = 2.6, away = radius * focus * 1.12 / Math.min(1, aspect) / zoom;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const axes = [[cy, sy, 0], [-sy * sp, cy * sp, cp], [sy * cp, -cy * cp, sp]];
+  const near = away / 50, far = away * 4, depth = (far + near) / (far - near);
+  const place = point => axes.map(axis => axis.reduce((sum, v, i) => sum + v * (point[i] - middle[i]), 0));
+  const zero = place([0, 0, 0]), view = new Float32Array(16);
+  for (let j = 0; j < 3; j++) view.set([focus / aspect * axes[0][j], focus * axes[1][j], -depth * axes[2][j], -axes[2][j]], j * 4);
+  view.set([focus / aspect * zero[0], focus * zero[1], -depth * (zero[2] - away) - 2 * far * near / (far - near), away - zero[2]], 12);
+  const turn = [0, 1, 2].flatMap(j => axes.map(axis => axis[j]));
+  gl.useProgram(part.made);
+  gl.uniformMatrix4fv(part.at("view"), false, view);
+  gl.uniformMatrix3fv(part.at("turn"), false, turn);
+  gl.uniform1f(part.at("bond"), Math.log10(bond));
+  gl.uniform1f(part.at("supports"), mode === "weak" ? 0 : 1);
+  gl.bindVertexArray(scene.mesh);
+  gl.drawArrays(gl.TRIANGLES, 0, scene.corners);
+  if (mode !== "weak" && scene.beads > 0) {
+    gl.useProgram(bead.made);
+    gl.uniformMatrix4fv(bead.at("view"), false, view);
+    gl.uniformMatrix3fv(bead.at("turn"), false, turn);
+    gl.uniform3fv(bead.at("origin"), DATA.supports.origin);
+    gl.uniform1f(bead.at("size"), DATA.supports.step);
+    gl.uniform1f(bead.at("bond"), Math.log10(bond));
+    gl.bindVertexArray(scene.lines);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 10, scene.beads);
+  }
+  gl.bindVertexArray(null);
+  const worst = DATA.parts[0], pin = $("#pin");
+  const target = mode === "weak" ? DATA.push.at : worst && worst.pulled < bond ? worst.breaks : null;
+  pin.hidden = !target;
+  if (!target) return;
+  const at = place(target), w = away - at[2];
+  pin.style.left = (focus / aspect * at[0] / w + 1) / 2 * canvas.clientWidth + "px";
+  pin.style.top = (1 - focus * at[1] / w) / 2 * canvas.clientHeight + "px";
+}
+
+function force(newton) {
+  const kilos = newton / 9.81;
+  if (kilos < 1) return Math.max(10, Math.round(kilos * 100) * 10) + say(" g of force", " 克力");
+  return kilos.toFixed(1) + say(" kg of force", " 公斤力");
+}
+function verdict() {
+  const count = DATA.parts.length, breaks = DATA.parts.filter(p => p.pulled < bond);
+  const still = breaks.filter(p => p.peeled < bond).length;
+  if (!count) return say("No support touches this part.", "这个零件没有碰到支撑。");
+  if (!breaks.length) return say(`At this bond all ${count} supports come off and the part holds.`, `按这个粘接强度，${count} 处支撑都能拆，零件不会断。`);
+  const peel = still ? say(`${still} still do when peeled slowly from one end.`, `从边上慢慢剥，还有 ${still} 处会断。`)
+    : say("Peeled slowly from one end, all come off.", "从边上慢慢剥，都能拆下来。");
+  return say(`<b>${breaks.length} of ${count} supports break the part</b> when pulled off. ${peel}`, `${count} 处支撑里，<b>${breaks.length} 处直接拔会把零件掰断</b>。${peel}`);
+}
+function key(entries) {
+  return `<div class="key">${entries.map(([colour, text]) => `<span><i style="background:${colour}"></i>${text}</span>`).join("")}</div>`;
+}
+function show() {
+  const card = $("#card"), title = document.createElement("h1");
+  title.textContent = DATA.name;
+  if (mode === "weak") {
+    $("#pin").textContent = say(`Breaks first: about ${force(DATA.push.n)}`, `最先断：按约 ${force(DATA.push.n)}`);
+    card.innerHTML = `<p>${say(`The force of a fingertip that breaks each place. The weakest takes about ${force(DATA.push.n)}.`, `用指尖去按，每个位置多大力会断。最弱处约 ${force(DATA.push.n)}。`)}</p>`
+      + key([["#d62728", say("a touch breaks it", "轻碰就断")], ["#ff7f0e", say("fragile", "小心")], ["#fad650", say("fair", "一般")], ["#b0becd", say("sturdy", "结实")]]);
+  } else {
+    if (DATA.parts.length) $("#pin").textContent = say(`Breaks here: about ${force(DATA.parts[0].force)}`, `拆这里会断：约 ${force(DATA.parts[0].force)}`);
+    card.innerHTML = `<p id="verdict">${verdict()}</p><label>${say("How hard the supports stick", "支撑粘得有多牢")}: <b id="amount"></b><input id="bond" type="range" min="-1.7" max="1" step=".02" value="${Math.log10(bond)}"></label>`
+      + key([["#ff332b", say("breaks the part", "拆它零件会断")], ["#ff9926", say("close", "很险")], ["#4f9cff", say("comes off", "能拆")]]);
+    const slider = $("#bond"), amount = () => {
+      $("#amount").textContent = `${bond.toPrecision(2)} MPa ` + say(`(${(bond / layers * 100).toPrecision(2)}% of the layer strength)`, `（层间强度的 ${(bond / layers * 100).toPrecision(2)}%）`);
+    };
+    amount();
+    slider.oninput = () => { bond = 10 ** +slider.value; amount(); $("#verdict").innerHTML = verdict(); draw(); };
+  }
+  card.prepend(title);
+  const note = document.createElement("p");
+  note.className = "fine";
+  note.textContent = say(`Finite-element estimate for solid ${DATA.filament}${DATA.measured ? "" : " (stand-in for your filament)"}: compare designs with it, don't rate a load. `, `有限元估算，按实心 ${DATA.filament}${DATA.measured ? "" : "（代替你的耗材）"}：用来比较设计，不是承重数据。`)
+    + (mode === "weak" ? "" : DATA.bond.calibrated ? say("The bond comes from your own test print.", "粘接强度来自你自己的测试件。") : say("How hard supports stick is assumed until you print the test piece.", "支撑粘接强度是假设值，打印测试件后才准。"));
+  card.append(note);
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  draw();
+}
+
+const pointers = new Map();
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); };
+canvas.onpointerup = canvas.onpointercancel = e => pointers.delete(e.pointerId);
+canvas.onpointermove = e => {
+  const before = pointers.get(e.pointerId);
+  if (!before) return;
+  const other = [...pointers].find(([id]) => id !== e.pointerId);
+  if (other) {
+    const span = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+    zoom = Math.min(8, Math.max(.4, zoom * span([e.clientX, e.clientY], other[1]) / span(before, other[1])));
+  } else {
+    yaw -= (e.clientX - before[0]) * .008;
+    pitch = Math.min(1.5, Math.max(-1.5, pitch + (e.clientY - before[1]) * .008));
+  }
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  draw();
+};
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoom = Math.min(8, Math.max(.4, zoom * Math.exp(-e.deltaY * .0015)));
+  draw();
+}, {passive: false});
+addEventListener("resize", draw);
+
+const modes = [["supports", say("Taking supports off", "拆支撑会不会断")]];
+if (DATA.push) modes.push(["weak", say("Where it breaks", "哪里容易断")]);
+for (const [name, text] of modes) {
+  const button = document.createElement("button");
+  button.textContent = text;
+  button.dataset.mode = name;
+  button.onclick = () => { mode = name; show(); };
+  $("#modes").append(button);
+}
+if (gl) load().then(show);
+else $("#card").textContent = say("This page needs a browser with WebGL 2.", "这个页面需要支持 WebGL 2 的浏览器。");
+</script>
+</html>

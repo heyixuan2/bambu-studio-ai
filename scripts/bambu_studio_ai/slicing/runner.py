@@ -8,6 +8,9 @@ One project setting is added: the build plate (``curr_bed_type``). Bambu Studio 
 in the project, not in a preset, and sets it from the printer's default plate when a
 project is created. Left out, the command line assumes a Cool Plate: the wrong bed
 temperature, and the start G-code skips the first-layer offset for textured plates.
+
+Print settings the caller changes are applied to the process preset only, and declared, so
+that they are still there when the app opens the project (see ``settings.py``).
 """
 
 from __future__ import annotations
@@ -20,18 +23,21 @@ import subprocess
 import tempfile
 import time
 import zipfile
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
+from bambu_studio_ai._bambu_cli import cli_environment
 from bambu_studio_ai.slicing.estimate import (
     Estimate,
     EstimateError,
     estimate_from_3mf,
     parse_result_json,
 )
+from bambu_studio_ai.slicing.print_ready import write_print_ready
 from bambu_studio_ai.slicing.profiles import Profile
+from bambu_studio_ai.slicing.settings import changed_process, check_project
 
 DEFAULT_TIMEOUT_S = 300.0
 
@@ -67,6 +73,11 @@ class SliceJob:
     bed_type: str = ""
     """Build plate, e.g. ``"Textured PEI Plate"``; empty leaves the slicer's default."""
     timeout_s: float = DEFAULT_TIMEOUT_S
+    settings: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Print settings to change in ``process``, e.g. ``{"wall_loops": "4"}``."""
+    print_ready: Path | None = None
+    """Also write this ``.gcode.3mf``: the same G-code without the model, which the app
+    opens as already sliced, with its Print button enabled."""
 
 
 @dataclass(frozen=True)
@@ -79,6 +90,7 @@ class SliceResult:
     """From the G-code header (``"02.07.01.62"``); empty if it has none."""
     seconds: float
     """Wall-clock time the slice took."""
+    print_ready_file: Path | None = None
 
 
 def build_command(cli: Sequence[str], work_dir: Path, model: Path) -> list[str]:
@@ -108,49 +120,66 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
 
     Raises:
         SliceError: Bambu Studio failed, timed out, or wrote no sliced 3MF.
+        SettingsError: a changed setting is unknown or didn't make it into the project.
+        PrintReadyError: the project was written, the print-ready file could not be.
         OSError: the output folder is not writable.
     """
     job.output.parent.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix=".bambu-slice-", dir=job.output.parent))
     try:
-        process = dict(job.process)
-        if job.bed_type:
-            process["curr_bed_type"] = job.bed_type
-        for stem, profile in (
-            ("machine", job.machine),
-            ("process", process),
-            ("filament", job.filament),
-        ):
-            (work_dir / f"{stem}.json").write_text(
-                json.dumps(dict(profile), indent=2, ensure_ascii=False), encoding="utf-8"
-            )
+        _write_presets(work_dir, job)
         command = build_command(cli, work_dir, job.model.resolve())
         started = time.monotonic()
-        try:
-            completed = subprocess.run(  # noqa: S603 (argv list, no shell; cli is Bambu Studio)
-                command,
-                cwd=work_dir,
-                capture_output=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=job.timeout_s,
-                check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise SliceError(
-                f"Bambu Studio did not finish within {job.timeout_s:g} s. "
-                "Simplify the model or allow more time."
-            ) from exc
-        except OSError as exc:
-            raise SliceError(f"could not run {cli[0]}: {exc}") from exc
+        completed = _run(command, work_dir, job.timeout_s)
         seconds = time.monotonic() - started
         estimate, version = _check_and_estimate(work_dir, completed)
+        check_project(work_dir / _EXPORT_NAME, job.process, job.settings)
         shutil.move(str(work_dir / _EXPORT_NAME), job.output)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
+    if job.print_ready is not None:
+        write_print_ready(job.output, job.print_ready)
     return SliceResult(
-        output_file=job.output, estimate=estimate, bambu_studio_version=version, seconds=seconds
+        output_file=job.output,
+        estimate=estimate,
+        bambu_studio_version=version,
+        seconds=seconds,
+        print_ready_file=job.print_ready,
     )
+
+
+def _write_presets(work_dir: Path, job: SliceJob) -> None:
+    process = changed_process(job.process, job.settings)
+    if job.bed_type:
+        process["curr_bed_type"] = job.bed_type
+    presets = (("machine", job.machine), ("process", process), ("filament", job.filament))
+    for stem, profile in presets:
+        (work_dir / f"{stem}.json").write_text(
+            json.dumps(dict(profile), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+
+
+def _run(
+    command: Sequence[str], work_dir: Path, timeout_s: float
+) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603 (argv list, no shell; cli is Bambu Studio)
+            command,
+            cwd=work_dir,
+            env=cli_environment(work_dir),
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_s,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise SliceError(
+            f"Bambu Studio did not finish within {timeout_s:g} s. "
+            "Simplify the model or allow more time."
+        ) from exc
+    except OSError as exc:
+        raise SliceError(f"could not run {command[0]}: {exc}") from exc
 
 
 def _check_and_estimate(

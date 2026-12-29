@@ -1,0 +1,17 @@
+{
+  "name": "bambu-studio-ai",
+  "owner": {
+    "name": "TieGaier",
+    "url": "https://github.com/heyixuan2"
+  },
+  "metadata": {
+    "description": "Bambu Studio AI: prints for Bambu Lab printers that work the first time."
+  },
+  "plugins": [
+    {
+      "name": "bambu-studio-ai",
+      "source": "./",
+      "description": "Makes 3D prints for Bambu Lab printers that work the first time: models parts in code, checks them, picks orientation and supports, and writes a file that opens in Bambu Studio already sliced."
+    }
+  ]
+}

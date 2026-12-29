@@ -31,7 +31,7 @@ REQUIRED = {
 
 OPTIONAL = {
     "paho-mqtt": {"import": "paho.mqtt", "purpose": "Printer status (bambu.py status, monitor.py)"},
-    "manifold3d": {"import": "manifold3d", "purpose": "Parametric modeling (functional parts)"},
+    "manifold3d": {"import": "manifold3d", "purpose": "Modelling parts in code"},
     "pymeshlab": {"import": "pymeshlab", "purpose": "Advanced mesh repair"},
 }
 

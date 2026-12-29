@@ -4,17 +4,20 @@ Slice a model with the Bambu Studio command line and report print time and filam
 
 Uses the Bambu Studio installed on this computer and its own printer profiles, so the
 sliced 3MF keeps the printer's real start sequence (bed levelling, vibration
-compensation, AMS loading) and opens in Bambu Studio ready to print. The time is the
-slicer's own estimate, including that start sequence.
+compensation, AMS loading). The time is the slicer's own estimate, including that start
+sequence. --set changes print settings on top of the preset, and they are still set when
+the file is opened. --print-ready also writes a .gcode.3mf that opens already sliced, with
+the Print button enabled.
 
 Usage:
   python3 scripts/slice.py model.stl                     # configured printer, 0.4 nozzle, its default PLA
   python3 scripts/slice.py model.3mf --printer P1S --quality fine
   python3 scripts/slice.py model.stl --material PETG --layer-height 0.16 -o out.3mf
+  python3 scripts/slice.py model.stl --set wall_loops=4 --set enable_support=1 --print-ready
   python3 scripts/slice.py model.stl --json              # one JSON document on stdout
   python3 scripts/slice.py --list-profiles --printer A1  # nozzles, qualities, materials
 
-Exit codes: 0 ok · 1 slicing failed · 2 bad arguments / printer not configured ·
+Exit codes: 0 ok · 1 slicing failed · 2 bad arguments or settings / printer not configured ·
 3 Bambu Studio not installed.
 """
 
@@ -26,34 +29,40 @@ from pathlib import Path
 from bambu_studio_ai.slicing import (
     GUI_ONLY_SUFFIXES,
     MODEL_SUFFIXES,
+    PLATES,
     PRINTER_FAMILIES,
     QUALITIES,
+    PrintReadyError,
     PrintRequest,
     ProfileChoice,
     ProfileError,
     ProfileLibrary,
     ResolveError,
+    SettingsError,
     SliceError,
     SliceJob,
     SliceResult,
+    check_names,
     find_cli,
     find_profiles_dir,
+    parse_settings,
     printer_key,
+    printer_options,
     resolve_profiles,
     run_slice,
 )
-from bambu_studio_ai.slicing.resolve import (
-    compatible,
-    find_filament,
-    find_machine,
-    find_process,
-    layer_heights,
-    machines_by_nozzle,
-    material_types,
+from bambu_studio_ai.slicing.resolve import machines_by_nozzle
+from common import (
+    EXIT_CONFIG,
+    EXIT_DEPENDENCY,
+    EXIT_FAILED,
+    EXIT_OK,
+    get_config,
+    load_config,
+    report_failure as fail,
+    use_utf8_stdio,
 )
-from common import get_config, load_config, use_utf8_stdio
 
-EXIT_OK, EXIT_FAILED, EXIT_CONFIG, EXIT_DEPENDENCY = 0, 1, 2, 3
 
 INSTALL_HINT = (
     "Bambu Studio not found. Install it from https://bambulab.com/en/download/studio "
@@ -119,6 +128,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="draft ≈ 0.6 × nozzle, standard = the printer's default, fine ≈ 0.3 × nozzle")
     layers.add_argument("--layer-height", type=millimetres, metavar="MM",
                         help="an exact layer height that has a Bambu Studio preset, e.g. 0.16")
+    parser.add_argument("--plate", metavar="PLATE", help="build plate: " + ", ".join(PLATES)
+                        + " (default: the one the printer ships with)")
+    parser.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", dest="settings",
+                        help="change a Bambu Studio print setting, e.g. --set wall_loops=4 (repeatable; "
+                             "names: references/print-settings.md)")
+    parser.add_argument("--print-ready", action="store_true",
+                        help="also write <output>.gcode.3mf, which opens already sliced, ready to print")
     parser.add_argument("-o", "--output", metavar="OUT.3mf",
                         help="sliced 3MF to write (default: <model>_sliced.3mf next to the model)")
     parser.add_argument("--timeout", type=float, default=300.0, metavar="SECONDS",
@@ -127,14 +143,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-profiles", action="store_true",
                         help="list printers, nozzles, qualities and materials instead of slicing")
     return parser
-
-
-def fail(message, code, *, as_json, kind):
-    """Report an error on stderr (and as JSON on stdout with --json); return the exit code."""
-    if as_json:
-        print(json.dumps({"error": {"type": kind, "message": message}}))
-    print(f"❌ {message}", file=sys.stderr)
-    return code
 
 
 def configured_printer(requested):
@@ -186,27 +194,34 @@ def output_path(model, requested):
     return model.with_name(f"{model.stem}_sliced.3mf")
 
 
+def print_ready_path(output):
+    """part_sliced.3mf -> part_sliced.gcode.3mf, the name Bambu Studio itself uses."""
+    return output.with_name(f"{output.stem}.gcode.3mf")
+
+
 def format_duration(seconds):
     minutes = max(1, round(seconds / 60))
     hours, mins = divmod(minutes, 60)
     return f"{hours} h {mins} min" if hours else f"{mins} min"
 
 
-def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, library):
+def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, library, settings):
     """The --json document for a finished slice."""
     estimate = result.estimate
     return {
         "schema": 1,
         "output_file": str(result.output_file),
+        "print_ready_file": str(result.print_ready_file) if result.print_ready_file else None,
         "input_file": str(model),
         "printer": choice.printer,
         "nozzle_mm": float(choice.nozzle),
-        "layer_height_mm": choice.layer_height_mm,
+        "layer_height_mm": float(settings.get("layer_height", choice.layer_height_mm)),
         "material": choice.material,
         "machine_profile": choice.machine,
         "process_profile": choice.process,
         "filament_profiles": [choice.filament],
         "plate": choice.bed_type or None,
+        "settings": settings,
         # total_predication: what the printer shows, start sequence included
         "print_time_s": round(estimate.print_time_s),
         "print_time_includes_start_sequence": True,
@@ -225,19 +240,24 @@ def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, libr
     }
 
 
-def print_slice(choice: ProfileChoice, result: SliceResult):
+def print_slice(choice: ProfileChoice, result: SliceResult, settings):
     estimate = result.estimate
     version = f" {result.bambu_studio_version}" if result.bambu_studio_version else ""
-    print(f"🖨️ {choice.printer} · {choice.nozzle} mm nozzle · {choice.layer_height_mm:g} mm layers · "
+    layer_height = float(settings.get("layer_height", choice.layer_height_mm))
+    print(f"🖨️ {choice.printer} · {choice.nozzle} mm nozzle · {layer_height:g} mm layers · "
           f"{choice.material}")
     print(f"   Profiles: {choice.machine} | {choice.process} | {choice.filament}")
     if choice.bed_type:
-        print(f"   Plate: {choice.bed_type} (the printer's default)")
+        print(f"   Plate: {choice.bed_type}")
+    if settings:
+        print("   Changed: " + ", ".join(f"{name}={value}" for name, value in settings.items()))
     print(f"✅ Sliced with Bambu Studio{version} in {result.seconds:.1f} s")
     for warning in estimate.warnings:
         print(f"⚠️ {warning}")
     print(f"≈ {format_duration(estimate.print_time_s)} incl. start sequence · "
           f"{estimate.filament_g:.1f} g {choice.material}")
+    if result.print_ready_file:
+        print(f"   Ready to print: {result.print_ready_file}")
     print(f"➡️ Use this file: {result.output_file}")
 
 
@@ -258,15 +278,20 @@ def cmd_slice(args):
     if library is None:
         return code
     request = PrintRequest(printer=printer, nozzle_mm=args.nozzle, material=args.material,
-                           quality=args.quality, layer_height_mm=args.layer_height)
+                           quality=args.quality, layer_height_mm=args.layer_height, plate=args.plate)
     try:
+        settings = parse_settings(args.settings)
+        check_names(library, settings)
         choice = resolve_profiles(library, request)
         job = SliceJob(model=model, output=output, timeout_s=args.timeout, bed_type=choice.bed_type,
+                       settings=settings, print_ready=print_ready_path(output) if args.print_ready else None,
                        machine=library.flatten("machine", choice.machine),
                        process=library.flatten("process", choice.process),
                        filament=library.flatten("filament", choice.filament))
     except ResolveError as exc:
         return fail(str(exc), EXIT_CONFIG, as_json=as_json, kind="no_profile")
+    except SettingsError as exc:
+        return fail(str(exc), EXIT_CONFIG, as_json=as_json, kind="bad_setting")
     except ProfileError as exc:
         return fail(f"Bambu Studio's profiles are inconsistent: {exc}", EXIT_FAILED,
                     as_json=as_json, kind="profiles")
@@ -274,28 +299,16 @@ def cmd_slice(args):
         print(f"Slicing {model.name} for {printer}…", file=sys.stderr)
     try:
         result = run_slice(cli, job)
-    except (SliceError, OSError) as exc:
+    except SettingsError as exc:
+        return fail(str(exc), EXIT_CONFIG, as_json=as_json, kind="bad_setting")
+    except (SliceError, PrintReadyError, OSError) as exc:
         return fail(f"Slicing failed: {exc}", EXIT_FAILED, as_json=as_json, kind="slice_failed")
     if as_json:
-        print(json.dumps(slice_report(choice, result, model=model, cli=cli, library=library)))
+        print(json.dumps(slice_report(choice, result, model=model, cli=cli, library=library,
+                                      settings=settings)))
     else:
-        print_slice(choice, result)
+        print_slice(choice, result, settings)
     return EXIT_OK
-
-
-def printer_options(library, printer, nozzle):
-    """Qualities, layer heights and materials for one printer and nozzle."""
-    machine = find_machine(library, PRINTER_FAMILIES[printer], nozzle)
-    processes = compatible(library, "process", machine[0])
-    filaments = compatible(library, "filament", machine[0])
-    return {
-        "printer": printer,
-        "machine_profile": machine[0],
-        "qualities": {q: find_process(library, machine, q)[0] for q in QUALITIES},
-        "layer_heights_mm": [float(h) for h in layer_heights(processes)],
-        "materials": material_types(filaments),
-        "default_filament": find_filament(library, machine, None)[0],
-    }
 
 
 def cmd_list(args):

@@ -7,11 +7,18 @@ anywhere; tests/test_slicer_live.py runs the real one (opt-in).
 import dataclasses
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from bambu_studio_ai.slicing import ProfileLibrary, SliceError, SliceJob, run_slice
+from bambu_studio_ai.slicing import (
+    ProfileLibrary,
+    SettingsError,
+    SliceError,
+    SliceJob,
+    run_slice,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "slicing"
 FAKE_CLI = (sys.executable, str(FIXTURES / "fake_bambu_studio.py"))
@@ -83,6 +90,51 @@ def test_profiles_reach_bambu_studio_unchanged(job, record):
     assert filaments == [dict(job.filament)]
     # the one addition: the build plate, a project setting
     assert process == {**job.process, "curr_bed_type": "Textured PEI Plate"}
+
+
+def test_changed_settings_are_declared_and_nothing_else_moves(job, record):
+    run_slice(FAKE_CLI, dataclasses.replace(job, settings={"wall_loops": "4"}))
+    machine, process = json.loads(record.read_text(encoding="utf-8"))["settings"]
+
+    assert machine == dict(job.machine)
+    assert process == {**job.process, "wall_loops": "4", "curr_bed_type": "Textured PEI Plate",
+                       "different_settings_to_system": ["wall_loops"]}
+
+
+@pytest.mark.parametrize(("mode", "message"), [
+    ("ignores_walls", "did not accept wall_loops=4; it used 2"),
+    ("undeclared", "did not record wall_loops as changed"),
+])
+def test_a_setting_the_app_would_lose_fails_the_slice(job, record, monkeypatch, mode, message):
+    # Regression: an undeclared change printed as asked from the G-code, but Bambu Studio
+    # showed the preset's value and sliced with it again.
+    monkeypatch.setenv("FAKE_BS_MODE", mode)
+    with pytest.raises(SettingsError, match=message):
+        run_slice(FAKE_CLI, dataclasses.replace(job, settings={"wall_loops": "4"}))
+    assert list(job.output.parent.iterdir()) == []
+
+
+def test_print_ready_file_is_the_project_without_its_model(job, record):
+    # Regression: the file used to come from a second slice, and Bambu Studio placed tree
+    # supports differently that time, so the checked G-code wasn't the one to print.
+    ready = job.output.with_name("cube_sliced.gcode.3mf")
+    result = run_slice(FAKE_CLI, dataclasses.replace(job, print_ready=ready, settings={"wall_loops": "4"}))
+
+    assert (result.output_file, result.print_ready_file) == (job.output, ready)
+    assert sorted(p.name for p in job.output.parent.iterdir()) == ["cube_sliced.3mf", "cube_sliced.gcode.3mf"]
+    with zipfile.ZipFile(job.output) as project, zipfile.ZipFile(ready) as sliced:
+        gone = set(project.namelist()) - set(sliced.namelist())
+        assert gone == {"3D/Objects/object_1.model", "3D/_rels/3dmodel.model.rels"}
+        for name in ("Metadata/plate_1.gcode", "Metadata/project_settings.config"):
+            assert project.read(name) == sliced.read(name)
+        model = sliced.read("3D/3dmodel.model").decode("utf-8")
+        assert model.endswith(" <resources>\n </resources>\n <build/>\n</model>\n")
+        assert sliced.read("Metadata/model_settings.config").decode("utf-8") == """<config>
+  <plate>
+    <metadata key="gcode_file" value="Metadata/plate_1.gcode"/>
+  </plate>
+</config>
+"""
 
 
 def test_missing_result_json_falls_back_to_the_gcode_header(job, record, monkeypatch):

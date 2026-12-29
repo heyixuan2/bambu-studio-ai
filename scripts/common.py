@@ -1,11 +1,12 @@
 """
 Shared constants, config loading, and utilities for Bambu Studio AI scripts.
-Eliminates duplication across analyze.py, generate.py, colorize/, preview.py,
+Eliminates duplication across analyze.py, prepare.py, colorize/, preview.py,
 slice.py, monitor.py, and bambu.py.
 """
 
-__version__ = "3.0.0"
+__version__ = "4.0.0"
 
+import argparse
 import os
 import glob
 import json
@@ -91,6 +92,32 @@ def use_utf8_stdio():
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+# ─── Command line ───────────────────────────────────────────────────
+
+# Exit codes shared by the scripts: worked, failed, bad arguments or settings, and a
+# missing package or program.
+EXIT_OK, EXIT_FAILED, EXIT_CONFIG, EXIT_DEPENDENCY = 0, 1, 2, 3
+
+
+def positive_number(text):
+    """argparse type: a number above zero."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number above 0")
+    return value
+
+
+def report_failure(message, code, *, as_json=False, kind="failed"):
+    """Say what went wrong (as the one JSON result with --json) and return the exit code."""
+    print(f"❌ {message}", file=sys.stderr)
+    if as_json:
+        print(json.dumps({"error": {"type": kind, "message": message}}, ensure_ascii=False))
+    return code
+
+
 # ─── Config Loading ─────────────────────────────────────────────────
 
 # Env var → config/secrets key. Env vars always win over files.
@@ -99,8 +126,6 @@ ENV_TO_CONFIG = {
     "BAMBU_IP": "printer_ip",
     "BAMBU_SERIAL": "serial",
     "BAMBU_ACCESS_CODE": "access_code",
-    "BAMBU_3D_PROVIDER": "3d_provider",
-    "BAMBU_3D_API_KEY": "3d_api_key",
 }
 
 
@@ -133,7 +158,7 @@ def get_config(env_key, config_dict, config_key, default=""):
 
 # ─── Printer and material tables (legacy names) ─────────────────────
 #
-# analyze.py, generate.py and configure.py import these names. They are built on first
+# analyze.py, prepare.py and configure.py import these names. They are built on first
 # access (PEP 562 module __getattr__) from assets/printers.json and assets/materials.json
 # through bambu_studio_ai.hardware, so importing common reads nothing. New code should
 # call bambu_studio_ai.hardware directly.

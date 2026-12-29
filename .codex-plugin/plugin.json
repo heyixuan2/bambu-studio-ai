@@ -1,0 +1,29 @@
+{
+  "name": "bambu-studio-ai",
+  "version": "4.0.0",
+  "description": "Makes 3D prints for Bambu Lab printers that work the first time: models parts in code, checks them, picks orientation and supports, and writes a file that opens in Bambu Studio already sliced.",
+  "author": {
+    "name": "TieGaier",
+    "url": "https://github.com/heyixuan2"
+  },
+  "homepage": "https://github.com/heyixuan2/bambu-studio-ai",
+  "repository": "https://github.com/heyixuan2/bambu-studio-ai",
+  "license": "MIT",
+  "keywords": [
+    "3d-printing",
+    "bambu-lab",
+    "bambu-studio",
+    "cad"
+  ],
+  "skills": "./.codex-plugin/skills/",
+  "interface": {
+    "displayName": "Bambu Studio AI",
+    "shortDescription": "Make prints that work the first time on Bambu Lab printers",
+    "developerName": "TieGaier",
+    "category": "Creativity",
+    "defaultPrompt": [
+      "Design a headphone hook for under my desk and get it ready for my A1."
+    ],
+    "logo": "./assets/icon.png"
+  }
+}

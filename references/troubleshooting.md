@@ -15,18 +15,20 @@ command line and its printer profiles) and where the config is being read from.
 | Config ignored after updating the skill | v1.x kept config inside the skill folder. Run `configure.py migrate` |
 | `ModuleNotFoundError` | The script ran with a Python that doesn't have `requirements.txt` installed. Use that interpreter, or install into it |
 
-## Models and generation
+## Models
 
 | Problem | Fix |
 |---|---|
-| Generation fails | The error names the cause (credits, content filter, bad image). Try again, try another provider (`--provider tripo`), or make the prompt more specific (see [3d-prompt-guide](3d-prompt-guide.md)) |
-| Generation "still running" after `--wait` | Normal for busy providers. Run the printed `next_command` (`generate.py download <task id>`) later; it resumes without paying again |
-| `401` from provider | Wrong or expired API key: `configure.py secret <provider>_api_key` (`3d_api_key` is the fallback) |
-| Model far too small or large | Pass `--height` to generate, analyze and preview alike. Analyze only converts units on clear evidence (a 3MF's declared unit, `--unit`, or a model under 0.5 units read as metres) and otherwise reports what it assumed |
-| AI model lying on its side in Bambu Studio | Models from `generate.py` are turned upright automatically. For a GLB from elsewhere, run `analyze.py --orient` |
-| Holes, non-manifold edges, flipped normals | Expected for AI meshes. `analyze.py` fixes small defects by default and `--repair` does more. Install `pymeshlab` for heavier repair |
+| `cad.py`: "isn't a closed solid" | Two shapes only touch, or a face is missing. Let shapes overlap by at least 0.1 mm before joining them; in Blender add a voxel remesh |
+| `cad.py`: a package is missing | `build123d` is optional: ask the user before `pip install build123d`, or write the part with `manifold3d` |
+| `prepare.py` says no | It names the reason and the place. What to change: [risk.md](risk.md#when-it-says-no) |
+| `prepare.py` takes more than five minutes | Large parts with many supports. `--orientations 1` tries only the modelled one |
+| `scan.py`: no usable model | Usually too few or blurred pictures, or a shiny or plain object: [scan.md](scan.md#what-comes-out-wrong) |
+| Model far too small or large | Pass `--height` to `analyze.py`. It only converts units on clear evidence (a 3MF's declared unit, `--unit`, or a model under 0.5 units read as metres) and otherwise reports what it assumed |
+| A downloaded model lies on its side | `analyze.py --orient` |
+| Holes, non-manifold edges, flipped normals in a download | `analyze.py` fixes small defects by default and `--repair` does more. Install `pymeshlab` for heavier repair |
 | "68 bodies" reported | Usually harmless topology. Check the preview, and use `analyze.py --keep-main` only if pieces are visibly loose; it refuses when no body clearly dominates |
-| Floating fragments visible in the preview | `analyze.py --keep-main`, or generate again with a clearer prompt |
+| `generate.py` or `parametric.py` not found | Removed in v4.0. Write the part in code: [cad.md](cad.md) |
 | Preview is slow the first time | The first Blender GPU render on a machine compiles its kernels once (about 2 minutes). Use `--cpu`, or `--renderer software` for a quick check |
 
 ## Bambu Studio
@@ -57,9 +59,11 @@ untested.
 
 | Feature | Status |
 |---|---|
-| Single-color pipeline | Stable |
 | Multi-color (colorize) | Writes a painted Bambu Studio project on the A1 0.4 mm profiles; pick another printer in Bambu Studio and the paint stays. Checked on Bambu Studio 02.07.01.62: it opens in the app with every filament listed and slices with colour changes (`slice.py` or the app). Colour boundaries that run up the side of a model change filament on every layer, so check the time and purge estimate |
-| Parametric modeling | Geometric and functional parts only, single-color STL |
+| Strength and support removal | Compares designs; not a load rating. Not checked against real prints yet ([risk.md](risk.md#how-sure-the-numbers-are)) |
+| Choosing orientation and supports | One part, one filament, one plate at a time. Dedicated support filament and painted supports are not tried |
+| Modelling from a photo | Experimental; not measured on real photos |
+| Scanning | Experimental, Mac only; tried on rendered pictures, not on real video |
 | CLI slicing | Bambu Studio's command line with its own profiles. Needs Bambu Studio installed; verified on macOS, the Windows and Linux paths are untested |
 | Printer control | Not included: status is read-only. Start prints from Bambu Studio; pause and cancel on the printer or in Bambu Handy |
 | Camera | Not included: the camera stream needs LAN-only settings this skill doesn't ask for. Use Bambu Handy |

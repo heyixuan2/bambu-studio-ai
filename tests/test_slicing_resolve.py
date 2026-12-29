@@ -112,6 +112,7 @@ def test_default_filament_is_the_one_made_for_this_machine(library):
     ("A1", "PETG", "Generic PETG @BBL A1"),
     ("A1", "Bambu PLA Basic", "Bambu PLA Basic @BBL A1"),
     ("A1", "Bambu PLA Basic @BBL A1", "Bambu PLA Basic @BBL A1"),
+    ("A1", "PLA Basic", "Bambu PLA Basic @BBL A1"),  # as people say it
 ])
 def test_materials_by_type_or_name(library, printer, material, filament):
     assert resolve(library, printer, material=material).filament == filament

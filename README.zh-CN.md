@@ -3,7 +3,7 @@
 
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Noto+Sans+SC&weight=600&size=19&duration=2800&pause=900&color=00AE42&center=true&vCenter=true&repeat=true&width=780&height=42&lines=%E2%80%9C%E7%BB%99%E6%88%91%E6%89%93%E4%B8%80%E5%8F%AA+6+cm+%E9%AB%98%E7%9A%84%E5%B0%8F%E7%8C%AB%E6%89%8B%E5%8A%9E%E2%80%9D;%E2%80%9C%E8%AE%BE%E8%AE%A1%E4%B8%80%E4%B8%AA%E5%8D%A1+32+mm+%E6%B0%B4%E7%AE%A1%E7%9A%84%E5%A2%99%E9%9D%A2%E6%94%AF%E6%9E%B6%EF%BC%8C%E4%B8%A4%E4%B8%AA+M4+%E8%9E%BA%E4%B8%9D%E5%AD%94%E2%80%9D;%E2%80%9C%E6%8A%8A%E8%BF%99%E5%BC%A0%E7%85%A7%E7%89%87%E5%8F%98%E6%88%90%E5%BD%A9%E8%89%B2+3D+%E6%89%93%E5%8D%B0%E4%BB%B6%E2%80%9D;%E2%80%9C%E6%89%93%E5%AE%8C%E4%BA%86%E5%90%97%EF%BC%9FAMS+%E9%87%8C%E8%A3%85%E7%9A%84%E4%BB%80%E4%B9%88%E8%80%97%E6%9D%90%EF%BC%9F%E2%80%9D" alt="示例对话">
+<img src="https://readme-typing-svg.demolab.com?font=Noto+Sans+SC&weight=600&size=19&duration=2800&pause=900&color=00AE42&center=true&vCenter=true&repeat=true&width=780&height=42&lines=%E2%80%9C%E7%BB%99%E6%88%91%E6%89%93%E4%B8%80%E5%8F%AA+6+cm+%E9%AB%98%E7%9A%84%E5%B0%8F%E7%8C%AB%E6%89%8B%E5%8A%9E%E2%80%9D;%E2%80%9C%E8%AE%BE%E8%AE%A1%E4%B8%80%E4%B8%AA%E5%8D%A1+32+mm+%E6%B0%B4%E7%AE%A1%E7%9A%84%E5%A2%99%E9%9D%A2%E6%94%AF%E6%9E%B6%EF%BC%8C%E4%B8%A4%E4%B8%AA+M4+%E8%9E%BA%E4%B8%9D%E5%AD%94%E2%80%9D;%E2%80%9C%E6%8B%86%E6%94%AF%E6%92%91%E7%9A%84%E6%97%B6%E5%80%99%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%BC%84%E6%96%AD%E5%AE%83%EF%BC%9F%E2%80%9D;%E2%80%9C%E6%89%93%E5%AE%8C%E4%BA%86%E5%90%97%EF%BC%9FAMS+%E9%87%8C%E8%A3%85%E7%9A%84%E4%BB%80%E4%B9%88%E8%80%97%E6%9D%90%EF%BC%9F%E2%80%9D" alt="示例对话">
 
 <sub>开源仓库名：<b>Bambu Studio AI</b>（<code>bambu-studio-ai</code>）· <a href="README.md">English</a></sub>
 
@@ -65,26 +65,28 @@
 <td width="58%" valign="top">
 
 ```text
-你     我要一个卡 32 mm 水管的墙面支架，两个 M4 螺丝孔，PETG，用 A1 打。
+你     我要一个装在桌子下面的耳机挂钩，两个 4.5 mm 螺丝孔，
+       PLA，用 A1 打。
 
-AI     这是精密件，我按精确尺寸建模，不用 AI 生成。
-       → 卡口内径 32.4 mm（单边留 0.2 mm 间隙）
-       → 箍带厚 4 mm · 两个 4.2 mm 的 M4 水滴孔
-       → 单一实体 · A1 热床放得下
-       → 建议：0.2 mm 层高 · 40% 填充
-       已经在 Bambu Studio 里打开了，切片看一眼对不对。
+AI     我直接写 CAD 代码，侧躺着打，这样挂钩不会从层间断开。
+       ✓ 84 × 46 × 28 mm，两个 4.5 mm 孔都在
+       ✓ 封闭实体，壁厚都不小于 2 mm
+       ✓ 3 种摆放 × 2 种支撑都实际切片比较过
+       ✓ 拆支撑不会弄断它
+       52 分钟，26 克。已经在 Bambu Studio 里打开，切好了。
+       看一眼耗材和打印板，就可以点「打印」。
 
-你     没问题，我开始打了。
+你     开始打了。
 
-AI     检测到打印开始。每 30 分钟给你一次进度，卡住了会提醒你。
+AI     打完告诉我支撑好不好拆，我记下来，下次更准。
 ```
 
 </td>
 <td width="42%" align="center" valign="middle">
 
-<img src="docs/assets/demo-pipe-clamp-turntable.gif" alt="preview.py 生成的管卡 360° 转盘渲染" width="100%">
+<img src="docs/assets/demo-hook-turntable.gif" alt="preview.py 生成的耳机挂钩 360° 转盘渲染" width="100%">
 
-<sub>这段对话的真实产物：<code>parametric.py</code> 建模，<code>preview.py --views turntable</code> 渲染，仅把默认的蓝色换成了 Bambu 绿。</sub>
+<sub>对话里的挂钩，数字都是工具实际算出来的：AI 写代码（<a href="references/cad.md">代码在这里</a>），<code>cad.py</code> 运行，<code>prepare.py</code> 检查和切片，<code>preview.py</code> 渲染。还没有实际打印。</sub>
 
 </td>
 </tr>
@@ -94,20 +96,34 @@ AI     检测到打印开始。每 30 分钟给你一次进度，卡住了会提
 
 ## 它和别的工具有什么不同
 
-**按对象选方法。** 日常小物件（手机支架、挂钩、理线夹）先搜 MakerWorld 和 Printables
-（约 1 秒出结果，带下载量），因为经过验证的设计比 AI 生成的靠谱。功能件用参数化 CAD，尺寸和螺丝孔
-间隙都是真实毫米。手办、角色、照片才交给 AI 文生 3D / 图生 3D，支持 Meshy、Tripo、Rodin。
+**不用任何生成 API。** 模型由你的 AI 自己写代码做出来：零件用精确的 CAD，摆件用 Blender 脚本，
+照着你的描述或照片来。日常小物件先搜 MakerWorld 和 Printables。在 Mac 上，绕着实物拍一段视频也能变成模型。
+不需要 Meshy、Tripo，也不需要 API key。
 
-**打印之前先检查。** 每个模型，不管是下载的还是生成的，都先过 7 项实测检查：网格完整性、
-成型体积、悬空零件、悬垂、壁厚、底面接触、材料是否适合你的机型，小问题自动修复，并给出带评分细则的分数。带贴图的模型
-可以转成 AMS 多色文件，并匹配最接近的拓竹耗材颜色。
+**拆支撑会不会弄断它？** 工具读取 **Bambu Studio 真实生成的支撑**，逐处计算：拔的时候，是支撑先松，
+还是零件先断。如果零件会断，就不给打印文件，只告诉你原因，再由 AI 去改模型。
 
-**你始终在环。** 先给你看渲染图，再在 Bambu Studio 里由你检查、切片、亲手点「打印」。AI 可以
+**你始终在环。** 文件在 Bambu Studio 里打开就是切好的，层高、墙数、填充、支撑和打印板都已设好，由你看过之后亲手点「打印」。AI 可以
 帮你盯着打印进度，但它没有能力开始、暂停或修改任何一次打印。
 
-**你的 AI、你的打印机、你的密钥。** 用你已经在用的 AI 助手，通过你自己的网络只读打印机状态，
-打印机保持正常模式，拓竹 Handy 和云打印照常可用。密钥只存在本地一个只有你能读的
-文件里。没有账号、没有中转服务器、没有遥测。
+**你的 AI、你的打印机。** 用你已经在用的 AI 助手，通过你自己的网络只读打印机状态，
+打印机保持正常模式，拓竹 Handy 和云打印照常可用。设置和打印记录都只存在
+本地。没有账号、没有中转服务器、没有遥测。
+
+---
+
+## 3D 风险图
+
+<p align="center"><img src="docs/assets/risk-map.jpg" width="100%" alt="一个装饰车轮的 3D 风险图：22 处支撑里有 11 处（红色）拆的时候会弄断零件"></p>
+
+这个装饰车轮能正常切片，但算下来清理支撑时会断：22 处支撑里，有 11 处（红色）粘得比薄叶片能承受的更牢；
+就算支撑几乎不粘，也还有 10 处会断。
+`prepare.py` 会拒绝它，并指出哪里该加厚、哪里该拆开打印。每个零件都会得到这样一页，可以旋转，可以切换到
+「Where it breaks」，也可以拖动滑块调整支撑粘得有多牢。
+
+> **这些数字有多可靠。** 受力用有限元计算，和梁的理论公式对过。支撑粘得有多牢没有公开数据，
+> 在你打印那个 35 分钟的测试件（`calibrate.py make`）之前都是假设值。请用它比较不同的设计，不要当成承重数据。
+> 这套判断还没有和真实打印对照过，[记录你的打印结果](references/risk.md)能让它越来越准。
 
 ---
 
@@ -122,6 +138,14 @@ npx skills add heyixuan2/bambu-studio-ai
 它会自动识别你装了哪些 AI 助手并放到正确位置。加 `-g` 装到全局。
 [手动安装和各助手的目录 ↓](#安装细节)
 
+也可以装成插件，以后由助手负责更新：
+
+| 助手 | 命令 |
+|---|---|
+| Claude Code | `/plugin install bambu-studio-ai --marketplace heyixuan2/bambu-studio-ai` |
+| Codex | 先 `codex plugin marketplace add heyixuan2/bambu-studio-ai`，再 `codex plugin add bambu-studio-ai@bambu-studio-ai` |
+| Antigravity | 先 `git clone` 本仓库，再 `agy plugin install ./bambu-studio-ai` |
+
 **2. 安装 Python 依赖**（skill 安装器只复制文件，不装 Python 包）
 
 ```bash
@@ -130,8 +154,26 @@ python3 -m pip install -r requirements.txt
 python3 scripts/doctor.py               # 检查装了什么、缺什么
 ```
 
-**3. 直接开口。** 搜模型、AI 生成、参数化建模、可打印性分析马上就能用。要查看打印机状态的话，
+**3. 直接开口。** 搜模型、建模、检查马上就能用；切片和支撑计算需要装 Bambu Studio。要查看打印机状态的话，
 跟 AI 说「帮我设置拓竹打印机」，它会一步步带你做。
+
+---
+
+## 选 v4 还是 v3？
+
+`main` 是 v4。旧版保留在 [`v3` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v3)，给还想用生成服务的人。
+
+| | v4（`main`） | v3（`v3` 分支） |
+|---|---|---|
+| 模型从哪来 | 搜索、AI 写代码建模，或在 Mac 上扫描 | 搜索、Meshy / Tripo / Rodin，或 `parametric.py` |
+| 建模要 API key 吗 | 不用 | 用生成服务时要自己的 key |
+| 更适合 | 功能件和简单造型 | 精细手办、要很像照片的模型 |
+| 和你的要求核对 | 尺寸、孔位、壁厚 | 只核对尺寸 |
+| 支撑 | 比较多种摆放和支撑类型，并计算拆支撑会不会弄断零件 | 只提示悬空，不检查拆支撑 |
+| 打开的文件 | 已切片，打印板、层高、墙数、填充和支撑都设好 | 用 Bambu Studio 标准设置切片 |
+| 状态 | 当前版本，还没有经过真实打印验证 | 保持原样，不再加新功能 |
+
+想装 v3：`npx skills add heyixuan2/bambu-studio-ai#v3`。命令有哪些变化，见[安装细节](#安装细节)里的「从 v3 升级」。
 
 ---
 
@@ -139,9 +181,9 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 | 做东西 | 检查 / 修模型 | 打印与监控 |
 |---|---|---|
-| 「给我打一只 6 cm 高的小猫手办」 | 「这个 STL 为什么切片不了？」 | 「AMS 里现在装的什么耗材？」 |
+| 「给我打一只 6 cm 高的小猫手办」 | 「这个拆支撑的时候会不会断？」 | 「AMS 里现在装的什么耗材？」 |
 | 「设计一个 60×40×30 mm 带盖的电子盒」 | 「缩放到 12 cm，看看 A1 Mini 放不放得下」 | 「打完了吗？」 |
-| 「把这张照片变成彩色 3D 打印件，8 cm 高」 | 「把这个模型做成 4 色给 AMS Lite 用」 | 「帮我盯着这次打印，有问题告诉我」 |
+| 「照着这张照片做一个，8 cm 高」 | 「把这个模型做成 4 色给 AMS Lite 用」 | 「帮我盯着这次打印，有问题告诉我」 |
 | 「在 MakerWorld 上找个好用的理线器」 | 「这个用 ABS 在 P1S 上打没问题吧？」 | 「还要多久？喷嘴现在多少度？」 |
 | 「建一个卡 32 mm 水管的墙面支架」 | 「打这个要多久、用多少耗材？」 | 「开始打印了告诉我」 |
 
@@ -149,21 +191,25 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 ## 它是怎么工作的
 
-<p align="center"><img src="docs/assets/how-it-works-zh.svg" width="100%" alt="工作流程：获取模型（搜索、参数化 CAD 或 AI 生成）→ 变得可打印（检查修复、可选 AMS 多色、渲染预览）→ 打印（你在 Bambu Studio 里检查切片并点打印，AI 只读监控）"></p>
+<p align="center"><img src="docs/assets/how-it-works-zh.svg" width="100%" alt="工作流程：获取模型（搜索、AI 写代码、照片或视频）→ 变得可打印（检查、试摆放和支撑、3D 风险图）→ 打印（在 Bambu Studio 里打开就是切好的，你点打印，AI 只读监控）"></p>
 
 这个 skill 是一组普通的 Python 命令行工具，加上一份 `SKILL.md` 告诉 AI 什么时候用哪个、
-哪一步必须停下来问你。AI 只在遇到 3D 打印任务时才加载它，细节文档（设置、多色、监控、
-排错）只在需要的那一步才读。
+哪一步必须停下来问你。AI 只在遇到 3D 打印任务时才加载它，细节文档（建模、扫描、风险、多色、
+设置）只在需要的那一步才读。
 
 | 能力 | 工具 | 说明 |
 |---|---|---|
 | 模型搜索 | `search.py` | MakerWorld 与 Printables 并行搜索，带下载量、点赞数和许可协议 |
-| AI 生成 | `generate.py` | Meshy、Tripo、Hyper3D Rodin；输出带贴图的 GLB（Bambu Studio 2.7+ 可直接导入），自动摆正并按目标高度缩放，任务可断点续取 |
-| 参数化 CAD | `parametric.py` | 支架、带孔底板、外壳、任意 CSG 组合；保证水密，精度 0.01 mm |
+| 建模 | `cad.py` | 运行 AI 写的 build123d、manifold3d、trimesh 或 Blender 代码，单位毫米，只保存封闭的实体 |
+| 扫描 | `scan.py` | 实物的视频或照片 → 按真实高度缩放的模型（仅 Mac，实验功能） |
+| **打印准备** | `prepare.py` | 和需求比对，逐个切片比较摆放 × 支撑，计算拆支撑会不会断，选出最好的，写出可直接打印的文件 |
+| 比对 | `verify.py` | 尺寸、圆孔、件数、壁厚对照打印规格卡；轮廓对照照片 |
+| 风险图 | `risk.py` | 3D 页面：哪些支撑会弄断零件，哪里一推就断 |
+| 越用越准 | `calibrate.py`、`results.py` | 用测试件量出支撑粘得多牢；记录每次打印结果，只存本地 |
 | 可打印性 | `analyze.py` | 7 项检查并公开评分细则、分级自动修复、自动摆放、说明单位假设 |
 | 多色 | `colorize` | 贴图 → 已上色的 Bambu Studio 工程文件，最多 8 色 AMS，按 CIEDE2000 匹配拓竹耗材 |
 | 预览 | `preview.py` | PNG 与 360° 转台 GIF，可用 Blender、Bambu Studio 或内置渲染器；核对尺寸 |
-| 切片 | `slice.py` | 用 Bambu Studio 自己的引擎和机型配置算出打印时间、耗材用量，并生成切好的 3MF |
+| 切片 | `slice.py` | 只按你给的设置切片，不挑方案：层高、墙数、填充、支撑、打印板（[可用设置](references/print-settings.md)） |
 | 打印机 | `bambu.py` | 状态、进度、AMS 耗材（只读），打开 Bambu Studio |
 | 监控 | `monitor.py` | 等待打印开始、进度播报、暂停 / 故障 / HMS / 卡住提醒 |
 | 设置 | `configure.py`、`doctor.py` | 不用手改 JSON；依赖诊断 |
@@ -180,26 +226,26 @@ python3 scripts/doctor.py               # 检查装了什么、缺什么
 
 | 工具 | 解锁 | 安装 |
 |---|---|---|
-| [Bambu Studio](https://bambulab.com/zh/download/studio) | 检查、切片、打印；预估打印时间和耗材 | 官网安装包 |
-| [Blender 4+](https://www.blender.org/download/) | 更精美的渲染预览和 360° 转台动图 | 官网安装包 / `brew install --cask blender` |
-| AI 服务商密钥 | 文生 3D、图生 3D | Meshy、Tripo 或 Rodin（[设置说明](references/setup.md#3-ai-generation-optional)） |
+| [Bambu Studio](https://bambulab.com/zh/download/studio) | **`prepare.py` 必需**：切片、支撑、风险图、打印 | 官网安装包 |
+| [Blender 4+](https://www.blender.org/download/) | 摆件和有机造型；更精美的预览和转台动图 | 官网安装包 / `brew install --cask blender` |
+| Xcode 命令行工具（Mac） | 从视频或照片扫描 | `xcode-select --install` |
+| [build123d](https://build123d.readthedocs.io) | 带圆角的精确 CAD，可导出 STEP | `pip install build123d` |
 | `pymeshlab` | 更深度的网格修复 | `pip install pymeshlab` |
 
 ---
 
 ## 接下来
 
-**v4** 正在 [`v4` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v4)上开发，目标只有一个：让拓竹打印机一次打成功。目前已经能用的是：
-层高、墙数、填充、支撑和打印板都由 AI 提前设好，交给你的文件在 Bambu Studio 里打开就是切好的，
-可以直接点「打印」。v4 完成之前，`main` 一直是 v3。
+先做真实打印：从切好的文件直接开打、支撑测试件，再攒够记录，算出一次成功率。之后是用拓竹专用支撑耗材做接触层、
+涂抹式支撑和自动拆件。详见[路线图](docs/ROADMAP.md)。
 
 ---
 
 ## 隐私与安全
 
 - **本地优先。** 打印机状态通过你自己的家庭网络读取，不经过任何第三方服务器。
-- **密钥不出门。** 访问码和 API key 存在 `~/.bambu-studio-ai/.secrets.json`（权限 600），
-  只会发给它所属的那家服务。
+- **密钥不出门。** 打印机访问码存在 `~/.bambu-studio-ai/.secrets.json`（权限 600），
+  只会发给你的打印机。
 - **不会偷偷开始打印。** 这个 skill 里没有任何能开始、暂停或修改打印的代码。打印由你在 Bambu Studio
   里点击开始；打印机保持正常模式，拓竹 Handy 照常可用。
 - 所有会联网的端点都列在 [references/security.md](references/security.md)。
@@ -240,8 +286,8 @@ Antigravity、Copilot、OpenCode、Cline、Amp。更新用 `npx skills update ba
 <details>
 <summary><b>Claude.ai / Claude 桌面版（上传）</b></summary>
 
-把文件夹压缩后在 设置 → Capabilities → Skills 上传。搜索、生成、CAD、分析都能用；
-读取打印机状态需要和打印机在同一网络的电脑，请用本地助手（Claude Code、Codex 等）。
+把文件夹压缩后在 设置 → Capabilities → Skills 上传。搜索、建模和网格检查都能用；
+切片、风险图和打印机状态需要你自己的电脑，请用本地助手（Claude Code、Codex、Antigravity 等）。
 
 </details>
 
@@ -250,8 +296,8 @@ Antigravity、Copilot、OpenCode、Cline、Amp。更新用 `npx skills update ba
 
 | 内容 | 位置 | 覆盖方式 |
 |---|---|---|
-| 设置、密钥、监控状态 | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
-| 生成的模型、预览图、监控日志 | 当前目录下的 `./bambu-output/` | `BAMBU_OUTPUT_DIR` |
+| 设置、密钥、打印记录 | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
+| 监控日志 | 当前目录下的 `./bambu-output/` | `BAMBU_OUTPUT_DIR` |
 
 </details>
 
@@ -262,13 +308,24 @@ Antigravity、Copilot、OpenCode、Cline、Amp。更新用 `npx skills update ba
 
 ```bash
 python3 scripts/search.py "花瓶" --limit 3
-python3 scripts/parametric.py enclosure --width 60 --depth 40 --height 30 --wall 2 --lid -o box.stl
-python3 scripts/analyze.py box.stl --repair --material PETG    # 最后一行会告诉你下一步用哪个文件
-python3 scripts/preview.py box.stl --views turntable
-python3 scripts/slice.py box.stl --printer A1 --material PETG  # 打印时间、耗材用量和切好的 3MF
-python3 scripts/bambu.py open box.stl
+python3 scripts/cad.py hook.py -o hook.stl                     # 运行建模代码并检查形状
+python3 scripts/prepare.py hook.stl --printer A1 --material "PLA Basic"
+python3 scripts/preview.py hook.stl --views turntable
+python3 scripts/bambu.py open hook_sliced.gcode.3mf            # 打开就是切好的
+python3 scripts/results.py add hook_sliced.gcode.3mf --printed yes --supports easy
 python3 scripts/monitor.py --wait-start 30 --interval 300
 ```
+
+</details>
+
+<details>
+<summary><b>从 v3 升级</b></summary>
+
+- **去掉了生成服务。** `generate.py` 和 Meshy、Tripo、Rodin 三家接口都已删除，改由 AI 写代码建模。
+  没下载完的任务请在升级前取回。以前存的 API key 不再使用，`configure.py show` 会列出来，方便你删除。
+- **去掉了 `parametric.py`。** 改为由 AI 写 build123d 或 manifold3d 代码，用 `cad.py` 运行。
+- **新的主命令是 `prepare.py`。** `analyze.py`、`slice.py`、`colorize`、`preview.py` 用法不变。
+- 想留在 v3，请从 [`v3` 分支](https://github.com/heyixuan2/bambu-studio-ai/tree/v3)安装：`npx skills add heyixuan2/bambu-studio-ai#v3`。
 
 </details>
 
@@ -282,7 +339,6 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
   保留 `status`、`ams`、`info` 和 `open`，`monitor.py` 只负责提醒。
 - **切片**改用 Bambu Studio，不再用 OrcaSlicer；`--filament` 改名为 `--material`。
 - **搜索**只查 MakerWorld 和 Printables，`--limit` 是总数，不再是每个网站的数量。
-- **AI 生成**支持 Meshy、Tripo 和 Rodin，去掉了 Printpal 和 3D AI Studio。
 - **`colorize`** 直接输出已上色的 Bambu Studio 工程，不再需要 Blender。
 
 </details>

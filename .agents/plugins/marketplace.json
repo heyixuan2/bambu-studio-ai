@@ -1,0 +1,20 @@
+{
+  "name": "bambu-studio-ai",
+  "interface": {
+    "displayName": "Bambu Studio AI"
+  },
+  "plugins": [
+    {
+      "name": "bambu-studio-ai",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    }
+  ]
+}

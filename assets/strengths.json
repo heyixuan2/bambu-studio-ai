@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "about": "Tensile strength of printed Bambu Lab filaments (ISO 527), in MPa, from Bambu Lab's technical data sheets. in_layer is the X-Y value, between_layers the Z value. Specimens were printed solid (100 % infill) and dried and annealed before the test, so a normal print is somewhat weaker; use these numbers to compare designs, not to rate a load.",
+  "retrieved": "2026-12-28",
+  "filaments": {
+    "Bambu PLA Basic": {"filament_type": "PLA", "in_layer": 39, "between_layers": 35, "source": "Bambu PLA Basic data sheet V2.0"},
+    "Bambu PLA Matte": {"filament_type": "PLA", "in_layer": 32, "between_layers": 25, "source": "Bambu PLA Matte data sheet V2.0"},
+    "Bambu PLA-CF": {"filament_type": "PLA-CF", "in_layer": 38, "between_layers": 26, "source": "Bambu PLA-CF data sheet V2.0"},
+    "Bambu PETG HF": {"filament_type": "PETG", "in_layer": 34, "between_layers": 23, "source": "Bambu PETG HF data sheet V1.0, as quoted by a web search of a copy"},
+    "Bambu PETG-CF": {"filament_type": "PETG-CF", "in_layer": 59, "between_layers": 38, "source": "Bambu PETG-CF data sheet V2.0"},
+    "Bambu ABS": {"filament_type": "ABS", "in_layer": 41, "between_layers": 32, "source": "Bambu ABS data sheet V2.0"},
+    "Bambu ASA": {"filament_type": "ASA", "in_layer": 52, "between_layers": 35, "source": "Bambu ASA data sheet V2.0"}
+  }
+}

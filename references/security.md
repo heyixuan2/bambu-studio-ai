@@ -7,11 +7,11 @@ ask whether it's safe to give an agent printer access.
 
 - **Nothing is shipped.** The skill contains no credentials, certificates or keys, and never
   downloads any.
-- **Secrets** (the printer's LAN access code, AI provider keys) are stored only in
+- **Secrets** (the printer's LAN access code) are stored only in
   `~/.bambu-studio-ai/.secrets.json`, created with permissions 600 (owner read/write only).
   They're written through `configure.py secret`, which reads from stdin so values stay out of
   shell history.
-- **Non-secret settings** (printer model, IP, serial, provider) are in
+- **Non-secret settings** (printer model, IP, serial) are in
   `~/.bambu-studio-ai/config.json`.
 - Environment variables (`BAMBU_*`) override the files and are never written to disk by the skill.
 - Secrets are read lazily when a command needs them, not when a module is imported.
@@ -21,7 +21,6 @@ ask whether it's safe to give an agent printer access.
 | Endpoint | When | Credentials |
 |---|---|---|
 | The user's printer on the local network: MQTT 8883 (TLS) | `bambu.py status`/`ams`, `monitor.py`: subscribe to status reports and request one full report. Read-only | LAN access code |
-| Meshy, Tripo, Hyper3D Rodin | AI generation, only with the chosen provider | User's API key |
 | MakerWorld search: `api.bambulab.com` | Model search (see [below](#model-search)) | None |
 | Printables search: `api.printables.com` | Model search (see [below](#model-search)) | None |
 | Model sites (MakerWorld, Printables) | The user (or the agent) downloading a model the user picked; the skill's scripts never download | None |

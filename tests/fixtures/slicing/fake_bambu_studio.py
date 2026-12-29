@@ -1,8 +1,9 @@
 """Stand-in for the Bambu Studio command line, for tests that must not need the app.
 
 Behaves like BambuStudio 02.07.01.62 for the options slice.py uses: writes result.json
-and the exported 3MF (with plate G-code) into --outputdir. FAKE_BS_MODE picks an
-outcome; FAKE_BS_RECORD names a file that receives the argv, cwd and loaded settings.
+and the exported 3MF (model, plate G-code, project settings) into --outputdir.
+FAKE_BS_MODE picks an outcome; FAKE_BS_RECORD names a file that receives the argv, cwd and
+loaded settings.
 """
 
 import json
@@ -23,9 +24,56 @@ HEADER = """; HEADER_BLOCK_START
 ; CONFIG_BLOCK_END
 """
 
+# How 02.07.01.62 stores a one-object project, shortened.
+MODEL_FILES = {
+    "3D/3dmodel.model": """<model unit="millimeter">
+ <metadata name="Title"></metadata>
+ <resources>
+  <object id="2" type="model">
+   <components>
+    <component p:path="/3D/Objects/object_1.model" objectid="1"/>
+   </components>
+  </object>
+ </resources>
+ <build p:UUID="2c7c17d8">
+  <item objectid="2" printable="1"/>
+ </build>
+</model>
+""",
+    "3D/Objects/object_1.model": "<model/>",
+    "3D/_rels/3dmodel.model.rels": "<Relationships/>",
+    "Metadata/model_settings.config": """<config>
+  <object id="2">
+    <metadata key="name" value="cube"/>
+    <part id="1" subtype="normal_part">
+    </part>
+  </object>
+  <plate>
+    <metadata key="gcode_file" value="Metadata/plate_1.gcode"/>
+    <model_instance>
+      <metadata key="object_id" value="2"/>
+    </model_instance>
+  </plate>
+  <assemble>
+  </assemble>
+</config>
+""",
+}
+
 
 def option(name):
     return sys.argv[sys.argv.index(name) + 1]
+
+
+def project_settings(process, mode):
+    """The settings Bambu Studio writes: the process, plus the declared changes per preset."""
+    declared = process.get("different_settings_to_system", [""])
+    if mode == "undeclared":
+        declared = [""]
+    config = {"wall_loops": "2", **process, "different_settings_to_system": [*declared, "", ""]}
+    if mode == "ignores_walls":
+        config["wall_loops"] = "2"
+    return config
 
 
 def main():
@@ -53,8 +101,12 @@ def main():
         result = {"return_code": 0, "error_string": "Success.", "sliced_plates": [plate]}
         (outdir / "result.json").write_text(json.dumps(result), encoding="utf-8")
     if mode != "no_3mf":
+        process = json.loads(Path(settings[1]).read_text(encoding="utf-8"))
         with zipfile.ZipFile(outdir / option("--export-3mf"), "w") as archive:
             archive.writestr("Metadata/plate_1.gcode", HEADER + "G28\n")
+            archive.writestr("Metadata/project_settings.config", json.dumps(project_settings(process, mode)))
+            for name, content in MODEL_FILES.items():
+                archive.writestr(name, content)
     return 0
 
 

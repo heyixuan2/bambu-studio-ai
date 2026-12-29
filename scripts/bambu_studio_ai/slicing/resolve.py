@@ -35,6 +35,15 @@ PRINTER_FAMILIES: Final[dict[str, str]] = {
 
 QUALITIES: Final = ("draft", "standard", "fine")
 
+#: Build plates by the name Bambu Studio stores, with the other names people use for them.
+PLATES: Final[dict[str, tuple[str, ...]]] = {
+    "Textured PEI Plate": ("Textured PEI", "Textured"),
+    "High Temp Plate": ("Smooth PEI Plate", "Smooth PEI", "High Temp"),
+    "Cool Plate": ("Cool",),
+    "Supertack Plate": ("Cool Plate Supertack", "Supertack"),
+    "Engineering Plate": ("Engineering",),
+}
+
 # Bambu names process presets by layer height relative to the nozzle: "Draft" is
 # 0.6 x the nozzle (0.24 mm on a 0.4 nozzle, 0.36 on 0.6, 0.12 on 0.2) and "Fine" is
 # 0.3 x (0.12, 0.18, 0.06). Some machines have no preset with those words (the H2D's
@@ -78,6 +87,8 @@ class PrintRequest:
     quality: str = "standard"
     layer_height_mm: float | None = None
     """Overrides ``quality`` when set."""
+    plate: str | None = None
+    """A build plate in :data:`PLATES`; ``None`` for the one the printer ships with."""
 
 
 @dataclass(frozen=True)
@@ -93,8 +104,8 @@ class ProfileChoice:
     material: str
     """The chosen filament's type, e.g. ``"PLA"``."""
     bed_type: str
-    """The build plate the printer ships with, e.g. ``"Textured PEI Plate"``; empty if the
-    profiles don't say."""
+    """The build plate, e.g. ``"Textured PEI Plate"``; empty if none was asked for and the
+    profiles don't name the printer's own."""
 
 
 def printer_key(name: str) -> str | None:
@@ -110,7 +121,7 @@ def resolve_profiles(library: ProfileLibrary, request: PrintRequest) -> ProfileC
     """Pick the machine, process and filament presets for ``request``.
 
     Raises:
-        ResolveError: the printer, nozzle, layer height or material has no matching preset.
+        ResolveError: the printer, nozzle, layer height, material or plate has no match.
     """
     family = PRINTER_FAMILIES.get(request.printer)
     if family is None:
@@ -130,7 +141,7 @@ def resolve_profiles(library: ProfileLibrary, request: PrintRequest) -> ProfileC
         filament=filament_name,
         layer_height_mm=number(process, "layer_height") or 0.0,
         material=text(filament, "filament_type"),
-        bed_type=default_bed_type(library, family),
+        bed_type=find_plate(library, family, request.plate),
     )
 
 
@@ -139,6 +150,28 @@ def default_bed_type(library: ProfileLibrary, family: str) -> str:
     if not library.has("machine_model", family):
         return ""
     return text(library.raw("machine_model", family), "default_bed_type")
+
+
+def find_plate(library: ProfileLibrary, family: str, plate: str | None) -> str:
+    """The build plate as Bambu Studio names it; the printer's own when ``plate`` is ``None``.
+
+    Raises:
+        ResolveError: no such plate, or this printer can't use it.
+    """
+    if plate is None:
+        return default_bed_type(library, family)
+    wanted = _squash(plate)
+    for name, aliases in PLATES.items():
+        if wanted in {_squash(name), *map(_squash, aliases)}:
+            break
+    else:
+        raise ResolveError(f"Unknown build plate {plate!r}. Plates: {', '.join(PLATES)}")
+    refused = ""
+    if library.has("machine_model", family):
+        refused = text(library.raw("machine_model", family), "not_support_bed_type")
+    if name in refused.split(";"):
+        raise ResolveError(f"{family} can't use the {name}.")
+    return name
 
 
 def machines_by_nozzle(library: ProfileLibrary, family: str) -> dict[str, Candidate]:
@@ -234,7 +267,7 @@ def find_filament(library: ProfileLibrary, machine: Candidate, material: str | N
     current machine). A type such as ``"PETG"`` picks the machine's default if it is of
     that type, else Bambu Studio's "Generic" preset for it, which is what the slicer
     offers for spools of unknown brand. A preset name ("Bambu PETG HF") may be given
-    with or without its ``@BBL …`` suffix.
+    without its ``@BBL …`` suffix and without "Bambu".
 
     Raises:
         ResolveError: nothing compatible matches; the message lists the usable types.
@@ -259,6 +292,10 @@ def find_filament(library: ProfileLibrary, machine: Candidate, material: str | N
         return default
     if same_type:
         return min(same_type, key=_filament_rank)
+    # Bambu Lab's own filaments are usually called by their name alone: "PLA Matte".
+    branded = [c for c in candidates if _base_name(c[0]).casefold() == f"bambu {wanted}"]
+    if branded:
+        return min(branded, key=lambda c: (c[0] not in defaults, c[0]))
     raise ResolveError(
         f"No {material} filament profile for {machine_name}. "
         f"Materials: {', '.join(material_types(candidates))}. "
