@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from bambu_studio_ai.strength._sparse import FloatArray, IntArray, Neighbours, row_lengths
+from bambu_studio_ai.strength._sparse import (
+    BoolArray,
+    FloatArray,
+    IntArray,
+    Neighbours,
+    row_lengths,
+)
 from bambu_studio_ai.strength.contacts import Surface
 from bambu_studio_ai.strength.material import Strength
 from bambu_studio_ai.strength.solver import ElasticPart
@@ -49,7 +55,8 @@ def breaking_push(
         loads = [_press(part, surface, near, spot) for spot in spots[start : start + _BATCH]]
         stress = part.stress(part.solve(np.stack(loads, axis=-1)), points)
         for sign in (1.0, -1.0):
-            worst = np.maximum(worst, strength.utilisation(sign * stress).max(axis=1))
+            used = strength.utilisation(sign * stress).max(axis=1)
+            np.maximum(worst, used, out=worst)
     return 1 / np.maximum(worst, _TINY)
 
 
@@ -57,5 +64,6 @@ def _press(part: ElasticPart, surface: Surface, near: Neighbours, spot: int) -> 
     """1 N pushed straight in, shared by the points under the fingertip."""
     inwards = -surface.normals[spot]
     under = near.within(surface.points[spot], FINGERTIP_RADIUS_MM)
-    under = under[surface.normals[under] @ inwards < -_SAME_SIDE]
+    same_side: BoolArray = surface.normals[under] @ inwards < -_SAME_SIDE
+    under = under[same_side]
     return part.spread(surface.points[under], np.tile(inwards / len(under), (len(under), 1)))

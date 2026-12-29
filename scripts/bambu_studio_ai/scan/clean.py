@@ -12,7 +12,7 @@ import numpy as np
 import trimesh
 
 from bambu_studio_ai.cad import _backend
-from bambu_studio_ai.cad._backend import FloatArray, IntArray
+from bambu_studio_ai.cad._backend import BoolArray, FloatArray, IntArray
 from bambu_studio_ai.mesh._backend import connected_labels, sample_surface
 
 _SAMPLES = 40_000
@@ -107,8 +107,8 @@ def _find_ground(mesh: trimesh.Trimesh) -> tuple[FloatArray, FloatArray] | None:
     normals, starts = normals[keep] / lengths[keep, None], corners[keep, 0]
     coarse = points[::10]
     inside = np.abs(coarse @ normals.T - (starts * normals).sum(axis=1)) < near
-    for candidate in np.argsort(-inside.sum(axis=0))[:20]:
-        flat = np.abs((points - starts[candidate]) @ normals[candidate]) < near
+    for candidate in map(int, np.argsort(-inside.sum(axis=0))[:20]):
+        flat: BoolArray = np.abs((points - starts[candidate]) @ normals[candidate]) < near
         centre = points[flat].mean(axis=0)
         normal = np.linalg.svd(points[flat] - centre, full_matrices=False)[2][2]
         height = (points - centre) @ normal

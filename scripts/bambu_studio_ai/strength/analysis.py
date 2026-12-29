@@ -102,7 +102,7 @@ class RiskReport:
         if self.push_n is None or len(self.push_n) == 0:
             return None
         order = np.argsort(self.push_n)[:PEAK_POINTS]
-        return float(self.push_n[order].mean()), self.points[order[0]]
+        return float(self.push_n[order].mean()), self.points[int(order[0])]
 
 
 def analyse(

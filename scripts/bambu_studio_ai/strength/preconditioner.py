@@ -84,7 +84,7 @@ def _blocks(positions: FloatArray, links: IntArray, cell: float) -> IntArray:
     place = np.floor(positions / (_BLOCK_CELLS * cell) + 0.01).astype(np.int64)
     place -= place.min(axis=0)
     size = place.max(axis=0) + 1
-    key = (place[:, 0] * size[1] + place[:, 1]) * size[2] + place[:, 2]
+    key: IntArray = (place[:, 0] * size[1] + place[:, 1]) * size[2] + place[:, 2]
     return component_labels(len(positions), links[key[links[:, 0]] == key[links[:, 1]]])
 
 

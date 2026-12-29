@@ -75,7 +75,7 @@ def pull_off(
                     contact=contact,
                     pulled_mpa=1 / max(float(whole[order, i].mean()), _TINY),
                     peeled_mpa=1 / max(peak(peeled[:, i]), _TINY),
-                    breaks_at=points[order[0]],
+                    breaks_at=points[int(order[0])],
                 )
             )
         worst = np.maximum(worst, whole.max(axis=1))

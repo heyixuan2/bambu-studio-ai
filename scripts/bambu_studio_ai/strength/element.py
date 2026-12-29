@@ -57,8 +57,8 @@ def cell_stiffness(inside: BoolArray) -> FloatArray:
     # their mean strain over the solid part is taken off.
     corner, mode = strain[:, :, :_NODAL], strain[:, :, _NODAL:]
     mean = elasticity() @ mode / volume
-    coupling = full[:, :_NODAL, _NODAL:] - corner.transpose(0, 2, 1) @ mean
-    inner = full[:, _NODAL:, _NODAL:] - mode.transpose(0, 2, 1) @ mean
+    coupling: FloatArray = full[:, :_NODAL, _NODAL:] - corner.transpose(0, 2, 1) @ mean
+    inner: FloatArray = full[:, _NODAL:, _NODAL:] - mode.transpose(0, 2, 1) @ mean
     inner += _MODE_FLOOR * YOUNG_MPA * np.eye(inner.shape[1])
     return full[:, :_NODAL, :_NODAL] - coupling @ np.linalg.solve(
         inner, coupling.transpose(0, 2, 1)
