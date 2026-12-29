@@ -18,7 +18,7 @@ compatibility: >-
   Linux, Windows.
 metadata:
   author: TieGaier
-  version: "4.0.0"
+  version: "4.1.0"
   homepage: https://github.com/heyixuan2/bambu-studio-ai
 ---
 
@@ -245,6 +245,10 @@ cancelling happen on the printer screen or in Bambu Handy.
 | `risk.py` | The risk page for a file that is already sliced |
 | `verify.py` | Only the comparison with a card or a photo |
 | `analyze.py` | Seven checks and a score, unit fixes, repair, auto-orient |
+
+**Token City** (a monthly board, and a tower for each day's AI tokens): follow
+[examples/token-city/README.md](examples/token-city/README.md). "Make my January board" is
+`examples/token-city/token_city.py board 2027-01`, "make today's tower" is `… tower today`.
 
 ## Common mistakes
 

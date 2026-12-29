@@ -1,6 +1,6 @@
 {
   "name": "bambu-studio-ai",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Makes 3D prints for Bambu Lab printers that work the first time: models parts in code, checks them, picks orientation and supports, and writes a file that opens in Bambu Studio already sliced.",
   "author": {
     "name": "TieGaier",

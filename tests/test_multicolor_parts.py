@@ -136,6 +136,9 @@ def write_slice(path, nozzles):
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("Metadata/slice_info.config", SLICE_INFO.format(nozzles=nozzles))
         archive.writestr("Metadata/model_settings.config", SETTINGS)
+        archive.writestr("Metadata/project_settings.config", json.dumps({
+            "filament_colour": ["#000000", "#FFFFFF"], "filament_map": ["1"],
+            "filament_nozzle_map": ["1"], "filament_volume_map": ["0"]}))
         archive.writestr("Metadata/plate_1.gcode", "T1\n")
     return path
 
@@ -147,9 +150,16 @@ def test_the_nozzles_the_app_shows_are_those_in_the_gcode(tmp_path):
         for name in ("Metadata/slice_info.config", "Metadata/model_settings.config"):
             assert archive.read(name).decode().count('key="filament_maps" value="2 1"') == 1
         assert archive.read("Metadata/plate_1.gcode") == b"T1\n"
+        settings = json.loads(archive.read("Metadata/project_settings.config"))
+    assert settings["filament_map"] == ["2", "1"] and settings["filament_nozzle_map"] == ["1", "0"]
+    assert settings["filament_volume_map"] == ["0", "0"]
 
 
-def test_a_printer_with_one_nozzle_is_left_alone(tmp_path):
+def test_with_one_nozzle_only_the_length_of_the_lists_changes(tmp_path):
     path = write_slice(tmp_path / "s.3mf", ONE)
+    assert record_nozzles(path) == {}
+    with zipfile.ZipFile(path) as archive:
+        assert 'key="filament_maps" value="1"' in archive.read("Metadata/slice_info.config").decode()
+        assert json.loads(archive.read("Metadata/project_settings.config"))["filament_map"] == ["1", "1"]
     before = path.read_bytes()
     assert record_nozzles(path) == {} and path.read_bytes() == before

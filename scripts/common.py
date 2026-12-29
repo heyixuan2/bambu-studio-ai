@@ -4,7 +4,7 @@ Eliminates duplication across analyze.py, prepare.py, colorize/, preview.py,
 slice.py, monitor.py, and bambu.py.
 """
 
-__version__ = "4.0.0"
+__version__ = "4.1.0"
 
 import argparse
 import os

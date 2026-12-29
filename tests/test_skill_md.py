@@ -49,7 +49,7 @@ def test_body_fits_progressive_disclosure_budget():
 @pytest.mark.parametrize("doc", ["SKILL.md"] + [
     os.path.join("references", f) for f in sorted(os.listdir(os.path.join(ROOT, "references")))
     if f.endswith(".md")
-])
+] + [os.path.join("examples", "token-city", "README.md")])
 def test_relative_links_resolve(doc):
     path = os.path.join(ROOT, doc)
     text = open(path, encoding="utf-8").read()

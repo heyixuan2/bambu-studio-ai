@@ -7,7 +7,7 @@ MAX_LINES = 400
 
 
 def _python_files():
-    for folder in ("scripts", "tests"):
+    for folder in ("scripts", "tests", "examples"):
         yield from (ROOT / folder).rglob("*.py")
 
 
@@ -33,7 +33,7 @@ def test_text_files_are_opened_as_utf8():
 
     ruff = shutil.which("ruff") or str(Path(sys.executable).with_name("ruff"))
     result = subprocess.run(
-        [ruff, "check", "--preview", "--select", "PLW1514", "--output-format", "concise", "scripts", "tests"],
+        [ruff, "check", "--preview", "--select", "PLW1514", "--output-format", "concise", "scripts", "tests", "examples"],
         cwd=ROOT, capture_output=True, encoding="utf-8", timeout=60,
     )
     assert result.returncode == 0, "Pass encoding='utf-8' to these calls:\n" + result.stdout

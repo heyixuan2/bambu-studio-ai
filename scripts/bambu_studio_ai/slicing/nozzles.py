@@ -1,26 +1,36 @@
-"""Record which nozzle prints each filament on a printer with two nozzles.
+"""Record in a sliced project which nozzle prints each filament.
 
-Bambu Studio's command line decides that while slicing and writes it into the G-code, but the
-list the app shows ("Filament Grouping") keeps the default, everything on the left nozzle.
-Whoever loads the printer by that list puts a filament on the wrong side.
+Bambu Studio's command line decides that while slicing and writes it into the G-code. The
+project's own lists keep the default: everything on the left nozzle in the list the app shows
+("Filament Grouping"), and settings with one entry however many filaments there are. Whoever
+loads a printer with two nozzles by that list puts a filament on the wrong side.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 _SLICE_INFO: Final = "Metadata/slice_info.config"
 _MODEL_SETTINGS: Final = "Metadata/model_settings.config"
+_PROJECT_SETTINGS: Final = "Metadata/project_settings.config"
 _PLATE = re.compile(r"<plate>.*?</plate>", re.DOTALL)
 _NUMBER = re.compile(r'key="(?:index|plater_id)" value="(\d+)"')
 _FILAMENT = re.compile(r'<filament id="(\d+)"[^>]*? group_id="(\d+)"')
 _NOZZLE = re.compile(r'<nozzle id="(\d+)" extruder_id="(\d+)"')
 _MAPS = re.compile(r'(<metadata key="filament_maps" value=")([^"]*)(")')
 _MODE = re.compile(r'([ \t]*)<metadata key="filament_map_mode" value="[^"]*"/>\n')
+#: Settings with one entry per filament, and whether they count nozzles from 0 or from 1.
+_PER_FILAMENT: Final = {
+    "filament_map": 0,
+    "filament_nozzle_map": -1,
+    "filament_map_2": -1,
+    "filament_volume_map": None,
+}
 _SIDES: Final = {1: "left", 2: "right"}
 
 
@@ -36,19 +46,40 @@ def record_nozzles(project: Path) -> dict[int, str]:
             return {}
         info = archive.read(_SLICE_INFO).decode("utf-8")
         settings = archive.read(_MODEL_SETTINGS).decode("utf-8")
+        project_settings: Any = {}
+        if _PROJECT_SETTINGS in archive.namelist():
+            project_settings = json.loads(archive.read(_PROJECT_SETTINGS))
     plates = {_number(plate): _extruders(plate) for plate in _PLATE.findall(info)}
-    if not any(plates.values()):
-        return {}
-    _replace(
-        project,
-        {
-            _SLICE_INFO: _PLATE.sub(lambda m: _with_maps(m[0], plates), info),
-            _MODEL_SETTINGS: _PLATE.sub(lambda m: _with_maps(m[0], plates), settings),
-        },
-    )
     slots = {slot for used in plates.values() for slot in used}
-    sides = {slot: {used[slot] for used in plates.values() if slot in used} for slot in slots}
-    return {slot: _SIDES[min(used)] for slot, used in sorted(sides.items()) if len(used) == 1}
+    seen = {slot: {used[slot] for used in plates.values() if slot in used} for slot in slots}
+    extruders = {slot: min(used) for slot, used in sorted(seen.items()) if len(used) == 1}
+    changed: dict[str, str] = {}
+    if _complete(project_settings, extruders):
+        changed[_PROJECT_SETTINGS] = json.dumps(project_settings, indent=4, ensure_ascii=False)
+    if extruders:
+        changed[_SLICE_INFO] = _PLATE.sub(lambda m: _with_maps(m[0], plates), info)
+        changed[_MODEL_SETTINGS] = _PLATE.sub(lambda m: _with_maps(m[0], plates), settings)
+    if changed:
+        _replace(project, changed)
+    return {slot: _SIDES[extruder] for slot, extruder in extruders.items()}
+
+
+def _complete(settings: Any, extruders: dict[int, int]) -> bool:  # noqa: ANN401 (JSON)
+    """Give the per-filament ``settings`` an entry per filament; whether any changed."""
+    count = len(settings.get("filament_colour", []))
+    changed = False
+    for name, offset in _PER_FILAMENT.items():
+        before: list[Any] = settings.get(name) or []
+        if not before or not count:
+            continue
+        values: list[Any] = [*before, *[before[0]] * (count - len(before))]
+        if offset is not None:
+            for slot, extruder in extruders.items():
+                if slot <= len(values):
+                    values[slot - 1] = str(extruder + offset)
+        changed = changed or values != before
+        settings[name] = values
+    return changed
 
 
 def _number(plate: str) -> int:
