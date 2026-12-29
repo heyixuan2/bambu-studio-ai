@@ -11,6 +11,9 @@ temperature, and the start G-code skips the first-layer offset for textured plat
 
 Print settings the caller changes are applied to the process preset only, and declared, so
 that they are still there when the app opens the project (see ``settings.py``).
+
+A project in several filaments is sliced with the filament preset once per colour (see
+``multicolor.py``).
 """
 
 from __future__ import annotations
@@ -35,6 +38,12 @@ from bambu_studio_ai.slicing.estimate import (
     estimate_from_3mf,
     parse_result_json,
 )
+from bambu_studio_ai.slicing.multicolor import (
+    project_colours,
+    tower_position,
+    write_without_settings,
+)
+from bambu_studio_ai.slicing.nozzles import record_nozzles
 from bambu_studio_ai.slicing.print_ready import write_print_ready
 from bambu_studio_ai.slicing.profiles import Profile
 from bambu_studio_ai.slicing.settings import changed_process, check_project
@@ -91,16 +100,24 @@ class SliceResult:
     seconds: float
     """Wall-clock time the slice took."""
     print_ready_file: Path | None = None
+    colours: tuple[str, ...] = ()
+    """``#RRGGBB`` of each filament, in slot order; empty for a model without colours."""
+    nozzles: Mapping[int, str] = field(default_factory=dict[int, str])
+    """``"left"`` or ``"right"`` for each filament slot; empty with a single nozzle."""
 
 
-def build_command(cli: Sequence[str], work_dir: Path, model: Path) -> list[str]:
+def build_command(
+    cli: Sequence[str], work_dir: Path, model: Path, colours: Sequence[str] = ()
+) -> list[str]:
     """The Bambu Studio command line for slicing ``model`` with the presets in ``work_dir``."""
     return [
         *cli,
         "--load-settings",
         f"{work_dir / 'machine.json'};{work_dir / 'process.json'}",
         "--load-filaments",
-        str(work_dir / "filament.json"),
+        # The same preset for every colour.
+        ";".join([str(work_dir / "filament.json")] * max(1, len(colours))),
+        *(["--filament-colour", ";".join(colours)] if colours else []),
         "--slice",
         "0",
         "--outputdir",
@@ -127,13 +144,18 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
     job.output.parent.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix=".bambu-slice-", dir=job.output.parent))
     try:
-        _write_presets(work_dir, job)
-        command = build_command(cli, work_dir, job.model.resolve())
+        model, colours = job.model.resolve(), project_colours(job.model)
+        if colours:
+            model = work_dir / "model.3mf"
+            write_without_settings(job.model, model)
+        _write_presets(work_dir, job, several=len(colours) > 1)
+        command = build_command(cli, work_dir, model, colours)
         started = time.monotonic()
         completed = _run(command, work_dir, job.timeout_s)
         seconds = time.monotonic() - started
         estimate, version = _check_and_estimate(work_dir, completed)
         check_project(work_dir / _EXPORT_NAME, job.process, job.settings)
+        nozzles = record_nozzles(work_dir / _EXPORT_NAME)
         shutil.move(str(work_dir / _EXPORT_NAME), job.output)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -145,13 +167,17 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
         bambu_studio_version=version,
         seconds=seconds,
         print_ready_file=job.print_ready,
+        colours=colours,
+        nozzles=nozzles,
     )
 
 
-def _write_presets(work_dir: Path, job: SliceJob) -> None:
+def _write_presets(work_dir: Path, job: SliceJob, *, several: bool) -> None:
     process = changed_process(job.process, job.settings)
     if job.bed_type:
         process["curr_bed_type"] = job.bed_type
+    if several:
+        process.update(tower_position(job.machine))
     presets = (("machine", job.machine), ("process", process), ("filament", job.filament))
     for stem, profile in presets:
         (work_dir / f"{stem}.json").write_text(

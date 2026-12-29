@@ -205,6 +205,15 @@ def format_duration(seconds):
     return f"{hours} h {mins} min" if hours else f"{mins} min"
 
 
+def describe_filaments(estimate, colours, nozzles):
+    """"Filament 1 #1B2A41: 43.1 g · 2 #FFFFFF: 10.4 g", purged material included."""
+    grams = {use.slot: use.grams for use in estimate.filaments}
+    return "Filament " + " · ".join(
+        f"{slot} {colour}: {grams.get(slot, 0):.1f} g"
+        + (f", {nozzles[slot]} nozzle" if slot in nozzles else "")
+        for slot, colour in enumerate(colours, 1))
+
+
 def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, library, settings):
     """The --json document for a finished slice."""
     estimate = result.estimate
@@ -228,7 +237,8 @@ def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, libr
         "filament_g": round(estimate.filament_g, 2),
         "filaments": [
             {"slot": use.slot, "filament_id": use.filament_id, "grams": round(use.grams, 2),
-             "profile": choice.filament if use.slot == 1 else None}
+             "profile": choice.filament if use.slot <= max(1, len(result.colours)) else None,
+             "color": result.colours[use.slot - 1] if use.slot <= len(result.colours) else None}
             for use in estimate.filaments
         ],
         "plates": estimate.plates,
@@ -256,6 +266,8 @@ def print_slice(choice: ProfileChoice, result: SliceResult, settings):
         print(f"⚠️ {warning}")
     print(f"≈ {format_duration(estimate.print_time_s)} incl. start sequence · "
           f"{estimate.filament_g:.1f} g {choice.material}")
+    if len(result.colours) > 1:
+        print("   " + describe_filaments(estimate, result.colours, result.nozzles))
     if result.print_ready_file:
         print(f"   Ready to print: {result.print_ready_file}")
     print(f"➡️ Use this file: {result.output_file}")

@@ -17,7 +17,7 @@ If all is well it writes, next to the model:
     <name>_risk.html          3D page: which supports are dangerous, where the part breaks
 
 Otherwise it says what to change, writes no print file and exits with 1. Fix the model and run it
-again. Colours: run it on the plain model first, then colour the chosen orientation.
+again. A 3MF, coloured ones from cad.py and colorize included, keeps the orientation it was modelled in.
 
 Exit codes: 0 ready (read the warnings), 1 not printable as it is, 2 bad arguments or settings,
 3 Bambu Studio or a Python package is missing.
@@ -168,7 +168,8 @@ def prepare(args, card, printer, cli, template, say):
             raise NotPrintable(["Bambu Studio could not slice it: " + problems[0]],
                                "Read the message; usually a wall is too thin or the part too large.")
         bond = saved_bond(trials[0].sliced)
-        say("🔍 Calculating whether the supports come off without breaking it (1-3 minutes) ...")
+        if any(trial.supports != "none" for trial in trials):
+            say("🔍 Calculating whether the supports come off without breaking it (1-3 minutes) ...")
         best, judged = choose(trials, lambda trial: analyse(trial.sliced, bond, presses=0))
         for option in judged:
             say(f"   {'➤' if option is best else ' '} {describe(option)}")
@@ -236,6 +237,7 @@ def finish(args, best, judged, bond, say):
     """Analyse the chosen option completely and copy its files next to the model."""
     import risk
     from bambu_studio_ai.strength.analysis import add_pushes, analyse
+    from bambu_studio_ai.strength.place import describe_place
     from bambu_studio_ai.strength.risk_map import write_risk_map
 
     folder = args.output_dir or args.model.parent
@@ -248,10 +250,11 @@ def finish(args, best, judged, bond, say):
         say(line)
     if best.verdict == "breaks":
         say(f"➡️ Open this page to see where: {page}")
-        x, y, z = report.breaking[0].breaks_at if report.breaking else (0, 0, 0)
+        where = (describe_place(report.breaking[0].breaks_at, report.triangles)
+                 if report.breaking else "where the page shows red")
         raise NotPrintable(
             ["Every way of printing it that was tried breaks the part when its supports come off."],
-            f"Thicken the part near x {x:.0f}, y {y:.0f}, z {z:.0f} mm, lean that spot so that it "
+            f"Thicken the part {where}, lean that spot so that it "
             "needs no support, or split the part there; then run this again.")
     notes = [*trial.estimate.warnings, *risk.warnings(report)]
     push = report.weakest_push
@@ -265,6 +268,8 @@ def finish(args, best, judged, bond, say):
     shutil.copyfile(trial.print_ready, ready)
     say(f"✅ Ready: {trial.name}, "
         f"{slicing_cli.format_duration(trial.estimate.print_time_s)}, {trial.estimate.filament_g:.0f} g")
+    if len(trial.colours) > 1:
+        say("   " + slicing_cli.describe_filaments(trial.estimate, trial.colours, trial.nozzles))
     say(f"   To change something first, open {project}")
     say(f"   Where it is weak: {page}")
     say("   After printing, record how it went: scripts/results.py add")
@@ -302,6 +307,9 @@ def option_dict(option):
         "support_g": round(trial.support_g, 2),
         "print_time_s": round(trial.estimate.print_time_s),
         "filament_g": round(trial.estimate.filament_g, 1),
+        "filaments": [{"slot": use.slot, "color": trial.colours[use.slot - 1],
+                       "grams": round(use.grams, 1), "nozzle": trial.nozzles.get(use.slot)}
+                      for use in trial.estimate.filaments if use.slot <= len(trial.colours)],
         "verdict": option.verdict,
         "breaks_above_mpa": option.weakest_mpa and float(f"{option.weakest_mpa:.3g}"),
     }

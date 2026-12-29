@@ -1,6 +1,8 @@
 # pyright: basic, reportMissingImports=false
 """Runs a modelling script and saves its ``result``; started by ``build.py``, not imported.
 
+``colors``, if the script sets it, names the colour of every piece in ``result``.
+
 Usage: python_harness.py SCRIPT OUTPUT_FOLDER
 """
 
@@ -24,10 +26,13 @@ def main(script: str, folder: Path) -> None:
     sys.argv = [script]
     # Import from the script's folder, not from this one.
     sys.path[0] = str(Path(script).parent)
-    result = runpy.run_path(script, run_name="__main__").get("result")
+    sys.path.append(str(Path(__file__).resolve().parents[2]))  # for bambu_studio_ai.cad.lettering
+    names = runpy.run_path(script, run_name="__main__")
+    result = names.get("result")
     if result is None:
         sys.exit("the script must leave its shape in a variable called `result`")
     pieces: dict[str, Any] = result if isinstance(result, dict) else {"": result}
+    colours = _colours(names.get("colors", names.get("colours")), pieces)
     listing: list[dict[str, object]] = []
     for number, (name, shape) in enumerate(pieces.items()):
         step = folder / f"{number}.step"
@@ -35,9 +40,22 @@ def main(script: str, folder: Path) -> None:
         np.savez(folder / f"{number}.npz", vertices=vertices, faces=faces)
         listing.append(
             {"piece": str(name), "name": str(name) or "result", "mesh": f"{number}.npz",
-             "step": step.name if step.is_file() else None}
+             "step": step.name if step.is_file() else None, "colour": colours.get(name)}
         )  # fmt: skip
     (folder / "parts.json").write_text(json.dumps(listing), encoding="utf-8")
+
+
+def _colours(colours: Any, pieces: dict[str, Any]) -> dict[str, str]:  # noqa: ANN401
+    """The script's ``colors``, checked against its pieces; empty if it has none."""
+    if colours is None:
+        return {}
+    if not isinstance(colours, dict) or set(colours) != set(pieces) or "" in pieces:
+        wanted = "{" + ", ".join(f"{name!r}: '#RRGGBB'" for name in pieces if name) + "}"
+        sys.exit(
+            "`colors` must name one color for every piece of a dict `result`"
+            + (f": colors = {wanted}" if wanted != "{}" else "")
+        )
+    return {name: str(colour) for name, colour in colours.items()}
 
 
 def _mesh(shape: Any, step: Path) -> tuple[Any, Any]:  # noqa: ANN401 (any of three libraries)

@@ -88,7 +88,7 @@ def test_json_output(model, installed, capsys):
     assert data["print_time_includes_start_sequence"] is True
     assert data["filament_g"] == pytest.approx(5.08)
     assert data["filaments"] == [{"slot": 1, "filament_id": "GFA00", "grams": 5.08,
-                                  "profile": "Bambu PLA Basic @BBL P1S 0.4 nozzle"}]
+                                  "profile": "Bambu PLA Basic @BBL P1S 0.4 nozzle", "color": None}]
     assert data["bambu_studio"]["version"] == "02.07.01.62"
 
 

@@ -8,10 +8,12 @@ triangle one filament, and write a project 3MF whose triangles carry Bambu Studi
 
 from bambu_studio_ai.color.bambu_3mf import (
     TEMPLATE_PRINTER,
+    ProjectPart,
     build_project,
     paint_code,
     paint_filament,
     read_project,
+    write_project,
 )
 from bambu_studio_ai.color.filaments import METRIC, Filament, FilamentMatch, nearest_filaments
 from bambu_studio_ai.color.load import ModelLoadError, NoColourError, load_model
@@ -46,6 +48,7 @@ __all__ = [
     "ModelLoadError",
     "NoColourError",
     "Palette",
+    "ProjectPart",
     "build_obj",
     "build_project",
     "colorize",
@@ -55,4 +58,5 @@ __all__ = [
     "paint_filament",
     "read_project",
     "render_preview",
+    "write_project",
 ]

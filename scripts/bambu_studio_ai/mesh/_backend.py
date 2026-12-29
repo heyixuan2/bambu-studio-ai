@@ -19,6 +19,8 @@ import scipy.spatial  # pyright: ignore[reportMissingTypeStubs]
 import trimesh
 from numpy.typing import NDArray
 
+from bambu_studio_ai.mesh.threemf import read_parts
+
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 BoolArray = NDArray[np.bool_]
@@ -30,8 +32,29 @@ _spatial = cast("Any", scipy.spatial)
 
 
 def load(path: Path) -> object:
-    """Read a mesh file; scenes are flattened into one mesh."""
+    """Read a mesh file; scenes are flattened into one mesh.
+
+    An object made of touching parts (one per filament) becomes the solid they form together.
+    Flattened, the shared walls would make it look like an open mesh.
+    """
+    parts = read_parts(path) if path.suffix.lower() == ".3mf" else None
+    if parts:
+        whole = parts[0] if len(parts) == 1 else _joined(parts) or _trimesh.util.concatenate(parts)
+        whole.units = "millimeter"
+        return cast("object", whole)
     return cast("object", _trimesh.load(str(path), force="mesh"))
+
+
+def _joined(parts: list[trimesh.Trimesh]) -> trimesh.Trimesh | None:
+    """The union of closed parts; ``None`` if one is open or manifold3d isn't installed."""
+    try:
+        from bambu_studio_ai.cad import _backend as cad  # noqa: PLC0415 (optional package)
+    except ImportError:
+        return None
+    solids = [cad.to_solid(np.asarray(p.vertices), np.asarray(p.faces)) for p in parts]
+    if any(solid is None for solid in solids):
+        return None
+    return trimesh.Trimesh(*cad.from_solid(cad.union(solids)), process=True)
 
 
 def export(mesh: trimesh.Trimesh, path: Path) -> None:

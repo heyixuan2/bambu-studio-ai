@@ -30,13 +30,20 @@ def run(tmp_path, capsys, code):
 
 
 def test_every_example_is_covered():
-    assert len(EXAMPLES) == 3
+    assert len(EXAMPLES) == 4
 
 
 def test_the_box_and_its_lid(tmp_path, capsys):
-    box, lid = run(tmp_path, capsys, example("import manifold3d"))
+    box, lid = run(tmp_path, capsys, example("lid = block"))
     assert box["size_mm"] == [60, 40, 30] and lid["size_mm"] == [60, 40, 6]
     assert box["bodies"] == lid["bodies"] == 1
+
+
+def test_the_door_sign(tmp_path, capsys):
+    pytest.importorskip("fontTools")
+    (sign,) = run(tmp_path, capsys, example("lettering import text"))
+    assert sign["size_mm"] == [80, 32, 4] and sign["bodies"] == 1 and sign["overlap_mm3"] == 0
+    assert [filament["parts"] for filament in sign["filaments"]] == [["sign"], ["number"]]
 
 
 def test_the_hook(tmp_path, capsys):

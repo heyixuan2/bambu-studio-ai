@@ -50,3 +50,14 @@ class TestDoctor:
         from doctor import main
         result = main()
         assert result in (0, 1)
+
+    def test_an_unused_venv_is_pointed_out(self, tmp_path, monkeypatch, capsys):
+        import doctor
+        python = tmp_path / ".venv" / "bin" / "python"
+        python.parent.mkdir(parents=True)
+        python.write_text("")
+        monkeypatch.setattr(doctor, "SKILL_DIR", str(tmp_path))
+        doctor.main()
+        assert f"{python} scripts/doctor.py" in capsys.readouterr().out
+        monkeypatch.setattr(sys, "prefix", str(tmp_path / ".venv"))
+        assert doctor.unused_venv() is None

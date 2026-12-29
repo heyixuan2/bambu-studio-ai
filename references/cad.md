@@ -13,10 +13,11 @@ python3 scripts/cad.py hook.py -o hook.stl
 2. [Which tool](#which-tool)
 3. [Exact parts: build123d](#exact-parts-build123d)
 4. [Exact parts without extra packages: manifold3d](#exact-parts-without-extra-packages-manifold3d)
-5. [Figures and organic shapes: Blender](#figures-and-organic-shapes-blender)
-6. [From a photo](#from-a-photo)
-7. [Sizes that print](#sizes-that-print)
-8. [When a check sends the part back](#when-a-check-sends-the-part-back)
+5. [Letters, and several colors in one part](#letters-and-several-colors-in-one-part)
+6. [Figures and organic shapes: Blender](#figures-and-organic-shapes-blender)
+7. [From a photo](#from-a-photo)
+8. [Sizes that print](#sizes-that-print)
+9. [When a check sends the part back](#when-a-check-sends-the-part-back)
 
 ## Before you write code
 
@@ -109,6 +110,43 @@ result = {"box": box, "lid": lid}
   prints small.
 - Make a cutter longer than the wall and let it stick out on both sides.
 
+## Letters, and several colors in one part
+
+A door sign with a flush white room number and an engraved line below it:
+
+```python
+# Prints flat, letters up. One object, two filaments. The number lies flush, 0.6 mm deep.
+import manifold3d as m3d
+from bambu_studio_ai.cad.lettering import text
+
+WIDTH, DEPTH, HEIGHT, INK = 80, 32, 4, 0.6
+sign = m3d.Manifold.cube([WIDTH, DEPTH, HEIGHT], True).translate([0, 0, HEIGHT / 2])
+number = text("ROOM 408", size=12, depth=INK).translate([0, 5, HEIGHT - INK])
+sign -= number                                                             # room for the inlay
+sign -= text("PLEASE KNOCK", size=5, depth=1).translate([0, -9, HEIGHT - INK])  # engraved
+result = {"sign": sign, "number": number}
+colors = {"sign": "#1B2A41", "number": "white"}
+```
+
+```
+python3 scripts/cad.py sign.py -o sign.3mf
+python3 scripts/prepare.py sign.3mf --card card.json --printer A1
+```
+
+- **`colors` makes it one object.** It names one color per piece (`#RRGGBB` or a color name), and
+  the pieces stay where the code put them. The result is a Bambu Studio project with one filament
+  per color; `prepare.py` checks and slices that same file. Without `colors`, a dict still means
+  separate parts, one file each.
+- Subtract each inlay from the body, as above. Two pieces that fill the same space are reported.
+- `text(words, size, depth, font=None, align="center")`: `size` is the height of a capital. The
+  letters stand on z = 0, with x = 0 at their middle, start (`"left"`) or end (`"right"`).
+- The built-in font has Latin letters and numbers. For others, give `font` a file or the name of
+  an installed font, e.g. `font="STHeiti Medium"` for Chinese on a Mac.
+- For letters that read from the front of an upright face, `.rotate([90, 0, 0])`.
+- An inlay 0.6 mm deep is three layers: deep enough that the color below doesn't show through, and
+  few layers mean few filament changes. An inlay on top costs a change on each of its layers.
+- build123d has its own `Text`; `colors` works with its parts too.
+
 ## Figures and organic shapes: Blender
 
 Build from soft primitives, join them, then remesh, so that the result is one closed solid:
@@ -173,7 +211,8 @@ For an exact copy of a real object, a video or photos from all around are better
 
 - Overhangs up to about 45 degrees and bridges up to about 10 mm print without supports.
 - A hole that runs sideways sags at the top: give it a teardrop shape or a flat top.
-- Engraved text: at least 0.5 mm deep, strokes at least 1 mm wide.
+- Engraved text: at least 0.5 mm deep, strokes at least 1 mm wide. With the
+  built-in font that means capitals of 6 mm or more; from about 4 mm they are still readable.
 - Snap-fit arms bend within the layers, so print them lying down.
 
 These are common starting values, not measurements from this project. For a fit that matters,

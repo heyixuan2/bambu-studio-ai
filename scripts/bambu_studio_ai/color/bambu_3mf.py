@@ -1,4 +1,7 @@
-"""Write (and read back) a Bambu Studio project 3MF whose triangles are painted by filament.
+"""Write (and read back) a Bambu Studio project 3MF in several filaments.
+
+The project holds one object. Its parts share one coordinate system, and each names its
+filament (``extruder``); a part can also be painted triangle by triangle.
 
 The project is what Bambu Studio 2.7 itself writes, cut down to the parts it needs:
 ``3D/3dmodel.model`` (marked as a Bambu Studio file, so it opens as a project) points
@@ -30,16 +33,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from bambu_studio_ai.color.lab import FloatArray
+from bambu_studio_ai.slicing.multicolor import MARKER, PRIME_TOWER_ALLOWANCE_MM
 
 TEMPLATE_PRINTER = "Bambu Lab A1 0.4 nozzle"
 PROJECT_VERSION = "02.07.01.62"
 DEFAULT_FLUSH_MM3 = "280"
 """Purge volume between two different filaments, as in Bambu Studio's PLA defaults."""
-PRIME_TOWER_ALLOWANCE_MM = 66.0
-"""Room to leave behind the prime tower's position. In G-code sliced by Bambu Studio 2.7
-the tower reached 23 mm (2 filaments) to 60 mm (8 filaments) past it; at the template's
-y = 220 a tower for four or more filaments ran off the A1's 256 mm bed and the slice was
-refused as "G-code outside of the printable area"."""
 
 _CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 _NAMESPACES = (
@@ -84,6 +83,20 @@ def paint_filament(code: str) -> int | None:
 
 
 @dataclass(frozen=True)
+class ProjectPart:
+    """One part of the object, in the coordinates that all its parts share."""
+
+    name: str
+    vertices: FloatArray
+    """``(V, 3)`` positions in mm, Z up."""
+    faces: NDArray[np.int64]
+    filament: int = 1
+    """1-based filament the part is printed in."""
+    labels: NDArray[np.int64] | None = None
+    """``(F,)`` 0-based filament of every triangle, to paint the part."""
+
+
+@dataclass(frozen=True)
 class ProjectContents:
     """What :func:`read_project` found in a 3MF."""
 
@@ -111,21 +124,33 @@ def build_project(
         colours: ``#RRGGBB`` of each filament, in filament order.
         name: object name shown in Bambu Studio's object list.
     """
+    return write_project([ProjectPart(name, vertices, faces, labels=labels)], colours, name)
+
+
+def write_project(parts: Sequence[ProjectPart], colours: Sequence[str], name: str) -> bytes:
+    """Return a project with one object made of ``parts``, as bytes.
+
+    Args:
+        parts: they keep their position relative to each other; the object is put on the plate.
+        colours: ``#RRGGBB`` of each filament, in filament order.
+        name: object name shown in Bambu Studio's object list.
+    """
     settings = project_settings(colours)
-    low, high = vertices.min(axis=0), vertices.max(axis=0)
-    centred = vertices - (low + high) / 2
-    bed_x, bed_y = _bed_centre(settings)
-    offset = (bed_x, bed_y, float(high[2] - low[2]) / 2)
+    corners = np.concatenate([part.vertices for part in parts])
+    low, high = corners.min(axis=0), corners.max(axis=0)
+    centre = (low + high) / 2
+    offset = (*_bed_centre(settings), float(high[2] - low[2]) / 2)
     codes = [paint_code(i + 1) for i in range(len(colours))]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("[Content_Types].xml", _CONTENT_TYPES)
         archive.writestr("_rels/.rels", _rels("/3D/3dmodel.model"))
-        archive.writestr("3D/3dmodel.model", _root_model(name, offset))
+        archive.writestr("3D/3dmodel.model", _root_model(name, len(parts), offset))
         archive.writestr("3D/_rels/3dmodel.model.rels", _rels("/" + _OBJECT_PATH))
-        archive.writestr(_OBJECT_PATH, _object_model(centred, faces, labels, codes))
-        archive.writestr("Metadata/model_settings.config", _model_settings(name, len(faces)))
+        archive.writestr(_OBJECT_PATH, _object_model(parts, centre, codes))
+        archive.writestr("Metadata/model_settings.config", _model_settings(name, parts))
         archive.writestr("Metadata/project_settings.config", json.dumps(settings, indent=4))
+        archive.writestr(MARKER, json.dumps({"filaments": len(colours)}))
     return buffer.getvalue()
 
 
@@ -206,15 +231,18 @@ def _bed_centre(settings: dict[str, Any]) -> tuple[float, float]:
     return float(centre[0]), float(centre[1])
 
 
-def _root_model(name: str, offset: tuple[float, float, float]) -> str:
+def _root_model(name: str, part_count: int, offset: tuple[float, float, float]) -> str:
     x, y, z = offset
-    # The UUIDs are the ones Bambu Studio writes for the first object of a project.
-    component = (
-        f'<component p:path="/{_OBJECT_PATH}" objectid="1" '
-        'p:UUID="00010000-b206-40ff-9872-83e8017abed1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+    # The UUIDs follow the pattern Bambu Studio writes for the first object of a project.
+    components = "\n".join(
+        f'    <component p:path="/{_OBJECT_PATH}" objectid="{number}" '
+        f'p:UUID="{number:04x}0000-b206-40ff-9872-83e8017abed1" '
+        'transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+        for number in range(1, part_count + 1)
     )
+    whole = part_count + 1
     item = (
-        '<item objectid="2" p:UUID="00000002-b1ec-4553-aec9-835e5b724bb4" '
+        f'<item objectid="{whole}" p:UUID="00000002-b1ec-4553-aec9-835e5b724bb4" '
         f'transform="1 0 0 0 1 0 0 0 1 {x:.4f} {y:.4f} {z:.4f}" printable="1"/>'
     )
     return f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -223,9 +251,9 @@ def _root_model(name: str, offset: tuple[float, float, float]) -> str:
  <metadata name="BambuStudio:3mfVersion">1</metadata>
  <metadata name="Title">{_escape(name)}</metadata>
  <resources>
-  <object id="2" p:UUID="00000001-61cb-4c03-9d28-80fed5dfa1dc" type="model">
+  <object id="{whole}" p:UUID="00000001-61cb-4c03-9d28-80fed5dfa1dc" type="model">
    <components>
-    {component}
+{components}
    </components>
   </object>
  </resources>
@@ -236,60 +264,64 @@ def _root_model(name: str, offset: tuple[float, float, float]) -> str:
 """
 
 
-def _object_model(
-    vertices: FloatArray, faces: NDArray[np.int64], labels: NDArray[np.int64], codes: list[str]
-) -> str:
-    vertex_lines = [
-        f'     <vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>' for x, y, z in _rows(vertices)
+def _object_model(parts: Sequence[ProjectPart], centre: FloatArray, codes: list[str]) -> str:
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<model unit="millimeter" xml:lang="en-US" {_NAMESPACES}>',
+        ' <metadata name="BambuStudio:3mfVersion">1</metadata>',
+        " <resources>",
     ]
-    code_of = [codes[label] for label in cast("list[int]", labels.tolist())]
-    triangle_lines = [
-        f'     <triangle v1="{a}" v2="{b}" v3="{c}" paint_color="{code}"/>'
-        for (a, b, c), code in zip(_rows(faces), code_of, strict=True)
-    ]
-    return "\n".join(
-        [
-            '<?xml version="1.0" encoding="UTF-8"?>',
-            f'<model unit="millimeter" xml:lang="en-US" {_NAMESPACES}>',
-            ' <metadata name="BambuStudio:3mfVersion">1</metadata>',
-            " <resources>",
-            '  <object id="1" p:UUID="00010000-81cb-4c03-9d28-80fed5dfa1dc" type="model">',
+    for number, part in enumerate(parts, 1):
+        uuid = f"{number:04x}0000-81cb-4c03-9d28-80fed5dfa1dc"
+        paint = [""] * len(part.faces)
+        if part.labels is not None:
+            chosen = cast("list[int]", part.labels.tolist())
+            paint = [f' paint_color="{codes[label]}"' for label in chosen]
+        lines += [
+            f'  <object id="{number}" p:UUID="{uuid}" type="model">',
             "   <mesh>",
             "    <vertices>",
-            *vertex_lines,
+            *(
+                f'     <vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>'
+                for x, y, z in _rows(part.vertices - centre)
+            ),
             "    </vertices>",
             "    <triangles>",
-            *triangle_lines,
+            *(
+                f'     <triangle v1="{a}" v2="{b}" v3="{c}"{code}/>'
+                for (a, b, c), code in zip(_rows(part.faces), paint, strict=True)
+            ),
             "    </triangles>",
             "   </mesh>",
             "  </object>",
-            " </resources>",
-            " <build/>",
-            "</model>",
-            "",
         ]
+    return "\n".join([*lines, " </resources>", " <build/>", "</model>", ""])
+
+
+def _model_settings(name: str, parts: Sequence[ProjectPart]) -> str:
+    listed = "\n".join(
+        f"""    <part id="{number}" subtype="normal_part">
+      <metadata key="name" value="{_escape(part.name)}"/>
+      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
+      <metadata key="extruder" value="{part.filament}"/>
+    </part>"""
+        for number, part in enumerate(parts, 1)
     )
-
-
-def _model_settings(name: str, face_count: int) -> str:
-    value = f'"{_escape(name)}"'
+    whole = len(parts) + 1
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <config>
-  <object id="2">
-    <metadata key="name" value={value}/>
-    <metadata key="extruder" value="1"/>
-    <metadata face_count="{face_count}"/>
-    <part id="1" subtype="normal_part">
-      <metadata key="name" value={value}/>
-      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
-    </part>
+  <object id="{whole}">
+    <metadata key="name" value="{_escape(name)}"/>
+    <metadata key="extruder" value="{parts[0].filament}"/>
+    <metadata face_count="{sum(len(part.faces) for part in parts)}"/>
+{listed}
   </object>
   <plate>
     <metadata key="plater_id" value="1"/>
     <metadata key="plater_name" value=""/>
     <metadata key="locked" value="false"/>
     <model_instance>
-      <metadata key="object_id" value="2"/>
+      <metadata key="object_id" value="{whole}"/>
       <metadata key="instance_id" value="0"/>
       <metadata key="identify_id" value="1"/>
     </model_instance>
@@ -316,5 +348,6 @@ _CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8"?>
  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
  <Default Extension="png" ContentType="image/png"/>
+ <Default Extension="json" ContentType="application/json"/>
 </Types>
 """
