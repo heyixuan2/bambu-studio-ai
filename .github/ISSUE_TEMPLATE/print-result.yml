@@ -1,0 +1,58 @@
+name: Print result / 打印结果
+description: Tell us how a print went, above all how the supports came off. 告诉我们打印得怎么样，尤其是支撑好不好拆。
+title: "[Print] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Failed prints are just as useful as good ones. English or Chinese, both are fine.
+        Please leave out your printer's serial number, IP address and access code.
+
+        谢谢！打坏的和打好的一样有用，中英文都可以。请不要贴出打印机的序列号、IP 地址和访问码。
+  - type: input
+    id: part
+    attributes:
+      label: What did you print? / 打了什么？
+      placeholder: A headphone hook / 耳机挂钩
+    validations:
+      required: true
+  - type: dropdown
+    id: printer
+    attributes:
+      label: Printer / 打印机
+      options: [A1 Mini, A1, A2L, P1P, P1S, P2S, X1C, X1E, X2D, H2S, H2C, H2D, H2D Pro, Other / 其他]
+    validations:
+      required: true
+  - type: input
+    id: filament
+    attributes:
+      label: Filament / 耗材
+      placeholder: Bambu PLA Basic
+    validations:
+      required: true
+  - type: dropdown
+    id: supports
+    attributes:
+      label: How did the supports come off? / 支撑好拆吗？
+      options:
+        - There were none / 没有支撑
+        - Easily / 好拆
+        - Hard, but the part is fine / 难拆，但零件没坏
+        - The part broke / 零件断了
+    validations:
+      required: true
+  - type: dropdown
+    id: printed
+    attributes:
+      label: Did it print well? / 打印成功了吗？
+      options:
+        - "Yes / 成功"
+        - Finished, with flaws / 打完了，但有瑕疵
+        - "No / 失败"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What broke or went wrong, and a photo / 哪里断了或出了问题，有照片更好
+      description: Drag pictures into this box. The numbers prepare.py showed help too. 图片可以直接拖进来，prepare.py 给出的数字也有用。

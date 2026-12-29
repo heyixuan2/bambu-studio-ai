@@ -24,12 +24,13 @@ These are open because they need a printer or a person, not more code:
 
 | What | How it gets settled |
 |---|---|
-| Sending a print-ready file to a printer | Print one |
 | How hard supports stick | Print the test piece with PLA Basic, then other filaments |
 | Whether the support verdict is right | 20 to 30 recorded prints (`results.py`) |
 | Modelling from a photo | A real photo with a known dimension, compared by outline |
 | Scanning from video | A real video of an object that was measured |
-| Bambu Studio 2.8 and newer | Developed with 2.7; run `pytest -m slicer` with the current version |
+
+A print-ready file has been sent and printed (an H2D, in PLA Basic, without supports). The slicer tests pass
+with Bambu Studio 2.7 and 2.9.
 
 ## Next
 

@@ -1,0 +1,53 @@
+# 工具
+
+[English](TOOLS.md)
+
+这个 Skill 是一组普通的 Python 工具，加上一份 [SKILL.md](../SKILL.md)，告诉 AI 什么时候用哪个、什么时候该停下来问你。
+
+| 能力 | 工具 | 说明 |
+|---|---|---|
+| 模型搜索 | `search.py` | MakerWorld 与 Printables 并行搜索，带下载量、点赞数和许可协议 |
+| 建模 | `cad.py` | 运行 AI 写的 build123d、manifold3d、trimesh 或 Blender 代码，单位毫米，只保存封闭的实体 |
+| 扫描 | `scan.py` | 实物的视频或照片 → 按真实高度缩放的模型（仅 Mac，实验功能） |
+| **打印准备** | `prepare.py` | 和需求比对，逐个切片比较摆放 × 支撑，计算拆支撑会不会断，选出最好的，写出可直接打印的文件 |
+| 比对 | `verify.py` | 尺寸、圆孔、件数、壁厚对照打印规格卡；轮廓对照照片 |
+| 风险图 | `risk.py` | 3D 页面：哪些支撑会弄断零件，哪里一推就断 |
+| 越用越准 | `calibrate.py`、`results.py` | 用测试件量出支撑粘得多牢；记录每次打印结果，只存本地 |
+| 可打印性 | `analyze.py` | 7 项检查并公开评分细则、分级自动修复、自动摆放、说明单位假设 |
+| 多色 | `colorize` | 贴图 → 已上色的 Bambu Studio 工程文件，最多 8 色 AMS，按 CIEDE2000 匹配拓竹耗材 |
+| 预览 | `preview.py` | PNG 与 360° 转台 GIF，可用 Blender、Bambu Studio 或内置渲染器；核对尺寸 |
+| 切片 | `slice.py` | 只按你给的设置切片，不挑方案：层高、墙数、填充、支撑、打印板（[可用设置](../references/print-settings.md)） |
+| 打印机 | `bambu.py` | 状态、进度、AMS 耗材（只读），打开 Bambu Studio |
+| 监控 | `monitor.py` | 等待打印开始、进度播报、暂停 / 故障 / HMS / 卡住提醒 |
+| 设置 | `configure.py`、`doctor.py` | 不用手改 JSON；依赖诊断 |
+
+## 可选程序
+
+| 工具 | 解锁 | 安装 |
+|---|---|---|
+| [Bambu Studio](https://bambulab.com/zh/download/studio) | **`prepare.py` 必需**：切片、支撑、风险图、打印 | 官网安装包 |
+| [Blender 4+](https://www.blender.org/download/) | 摆件和有机造型；更精美的预览和转台动图 | 官网安装包 / `brew install --cask blender` |
+| Xcode 命令行工具（Mac） | 从视频或照片扫描 | `xcode-select --install` |
+| [build123d](https://build123d.readthedocs.io) | 带圆角的精确 CAD，可导出 STEP | `pip install build123d` |
+| `pymeshlab` | 更深度的网格修复 | `pip install pymeshlab` |
+
+## 不用 AI，直接用命令行
+
+每个工具都是普通命令，都有 `--help`：
+
+```bash
+python3 scripts/search.py "花瓶" --limit 3
+python3 scripts/cad.py hook.py -o hook.stl                     # 运行建模代码并检查形状
+python3 scripts/prepare.py hook.stl --printer A1 --material "PLA Basic"
+python3 scripts/preview.py hook.stl --views turntable
+python3 scripts/bambu.py open hook_sliced.gcode.3mf            # 打开就是切好的
+python3 scripts/results.py add hook_sliced.gcode.3mf --printed yes --supports easy
+python3 scripts/monitor.py --wait-start 30 --interval 300
+```
+
+## 文件放在哪
+
+| 内容 | 位置 | 覆盖方式 |
+|---|---|---|
+| 设置、密钥、打印记录 | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
+| 监控日志 | 当前目录下的 `./bambu-output/` | `BAMBU_OUTPUT_DIR` |

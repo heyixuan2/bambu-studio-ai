@@ -28,7 +28,8 @@ bambu-studio-ai/                 ← the repo root IS the skill (SKILL.md must s
 │   ├── common.py                paths, settings, secrets, exit codes
 │   └── prepare.py, cad.py, …    one file per command: arguments and printing, no logic of its own
 ├── tests/                       pytest; unit + golden-file + CLI contract tests
-└── docs/                        human docs (this file, ROADMAP, CHANGELOG, assets for README)
+├── examples/                    Finished examples: showcase models, Token City
+└── docs/                        human docs (INSTALL, TOOLS, UPGRADING, ROADMAP, this file, README images)
 ```
 
 Why the package lives inside `scripts/`: agents run `python3 <skill>/scripts/analyze.py` by path with
