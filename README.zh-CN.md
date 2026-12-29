@@ -137,6 +137,14 @@ npx skills add heyixuan2/bambu-studio-ai
 它会自动识别你装了哪些 AI 助手并放到正确位置。加 `-g` 装到全局。
 [手动安装和各助手的目录 ↓](#安装细节)
 
+也可以装成插件，以后由助手负责更新：
+
+| 助手 | 命令 |
+|---|---|
+| Claude Code | `/plugin install bambu-studio-ai --marketplace heyixuan2/bambu-studio-ai` |
+| Codex | 先 `codex plugin marketplace add heyixuan2/bambu-studio-ai`，再 `codex plugin add bambu-studio-ai@bambu-studio-ai` |
+| Antigravity | 先 `git clone` 本仓库，再 `agy plugin install ./bambu-studio-ai` |
+
 **2. 安装 Python 依赖**（skill 安装器只复制文件，不装 Python 包）
 
 ```bash

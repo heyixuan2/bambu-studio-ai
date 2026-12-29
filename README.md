@@ -161,7 +161,15 @@ looks. Add `-g` for all projects, or see the [manual install](#install-details).
 npx skills add heyixuan2/bambu-studio-ai
 ```
 
-**2 · Install the Python Dependencies.** Skill installers copy files but don't install packages.
+Or install it as a plugin, which updates through the agent:
+
+| Agent | Command |
+|---|---|
+| Claude Code | `/plugin install bambu-studio-ai --marketplace heyixuan2/bambu-studio-ai` |
+| Codex | `codex plugin marketplace add heyixuan2/bambu-studio-ai`, then `codex plugin add bambu-studio-ai@bambu-studio-ai` |
+| Antigravity | `git clone` the repo, then `agy plugin install ./bambu-studio-ai` |
+
+**2 · Install the Python Dependencies.** Installers copy files but don't install packages.
 `doctor.py` then shows what's installed and what's optional.
 
 ```bash
