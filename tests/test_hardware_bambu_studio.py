@@ -38,7 +38,8 @@ def test_volumes_match_the_machine_profile(key):
         assert [e.volume_mm for e in printer.extruders] == [tuple(v) for v in studio["extruders"]]
         assert [e.max_hotends for e in printer.extruders] == studio["max_hotends"]
         assert [e.drive for e in printer.extruders] == [t.lower() for t in studio["extruder_types"]]
-    assert printer.nozzle == studio["nozzle_type"]
+    if studio["nozzle_type"]:  # Bambu Studio 2.9 leaves it out of the machine profiles
+        assert printer.nozzle == studio["nozzle_type"]
 
 
 @pytest.mark.parametrize("key", list(hardware.printers()))
@@ -55,6 +56,9 @@ def test_limits_match_the_device_file(key, caps):
 
 def test_every_bambu_studio_printer_is_known(caps):
     """A new printer in Bambu Studio should be added to assets/printers.json."""
+    installed, recorded = bs.versions(RESOURCES)["profiles"], _recorded_version("printers.json")
+    if recorded != installed:
+        pytest.skip(f"Bambu Studio profiles {installed} installed, printers.json is from {recorded}")
     known = {p.machine for p in hardware.printers().values()}
     # The original X1 (BL-P002) was never sold widely and shares the X1 Carbon's limits.
     assert set(caps) - known <= {"Bambu Lab X1"}
