@@ -18,7 +18,7 @@ compatibility: >-
   Linux, Windows.
 metadata:
   author: TieGaier
-  version: "4.0.0"
+  version: "4.1.0"
   homepage: https://github.com/heyixuan2/bambu-studio-ai
 ---
 
@@ -191,10 +191,10 @@ python3 scripts/bambu.py open hook_sliced.gcode.3mf
 - `…_sliced.3mf` keeps the model and every setting, for changes in the app. After a change there, the
   supports are new and the risk page no longer applies.
 
-**Several colors:** pass the uncolored part through `prepare.py` first. Then turn the colored GLB (from
-a Blender script with materials, or a textured download) into a painted project with `colorize` and
-open that: [references/multicolor.md](references/multicolor.md). The user slices it in the app, so the
-risk page doesn't cover its supports.
+**Several colors:** in modelling code, name a color for each piece (`colors = {...}`); `cad.py` then
+writes one object with a filament per piece, and `prepare.py` checks and slices it like any other
+([cad.md](references/cad.md#letters-and-several-colors-in-one-part), which also covers letters). For
+Blender materials and textured downloads use `colorize`: [multicolor.md](references/multicolor.md).
 
 ### 6. Afterwards
 
@@ -245,6 +245,10 @@ cancelling happen on the printer screen or in Bambu Handy.
 | `risk.py` | The risk page for a file that is already sliced |
 | `verify.py` | Only the comparison with a card or a photo |
 | `analyze.py` | Seven checks and a score, unit fixes, repair, auto-orient |
+
+**Token City** (a monthly board, and a tower for each day's AI tokens): follow
+[examples/token-city/README.md](examples/token-city/README.md). "Make my January board" is
+`examples/token-city/token_city.py board 2027-01`, "make today's tower" is `… tower today`.
 
 ## Common mistakes
 

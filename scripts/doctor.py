@@ -32,6 +32,7 @@ REQUIRED = {
 OPTIONAL = {
     "paho-mqtt": {"import": "paho.mqtt", "purpose": "Printer status (bambu.py status, monitor.py)"},
     "manifold3d": {"import": "manifold3d", "purpose": "Modelling parts in code"},
+    "fonttools": {"import": "fontTools", "purpose": "Letters and numbers on parts"},
     "pymeshlab": {"import": "pymeshlab", "purpose": "Advanced mesh repair"},
 }
 
@@ -57,6 +58,18 @@ def check_version(pkg_name, min_ver, import_name):
         return True, "unknown"
     return _version_tuple(ver) >= _version_tuple(min_ver or "0"), ver
 
+def unused_venv():
+    """The Python of the skill's own .venv, if it exists and isn't the one running."""
+    folder = os.path.join(SKILL_DIR, ".venv")
+    if os.path.realpath(sys.prefix) == os.path.realpath(folder):
+        return None
+    for name in (os.path.join("bin", "python"), os.path.join("Scripts", "python.exe")):
+        python = os.path.join(folder, name)
+        if os.path.exists(python):
+            return python
+    return None
+
+
 def check_blender():
     import subprocess
     path = find_blender()
@@ -76,6 +89,10 @@ def main():
         return 0
     print(f"🩺 Bambu Studio AI — Dependency Doctor (v{__version__})\n")
     print(f"Python: {sys.executable} ({sys.version.split()[0]})\n")
+    venv = unused_venv()
+    if venv:
+        print("⚠️ This skill has its own Python environment, and this isn't it. Use:")
+        print(f"   {venv} scripts/doctor.py\n")
     all_ok = True
     
     print("Required packages:")
@@ -137,6 +154,9 @@ def main():
     if all_ok:
         print("✅ All checks passed — ready to use!")
     else:
+        if venv:
+            print(f"❌ Packages are missing in this Python. Run the scripts with {venv}")
+            return 1
         print("❌ Some required dependencies missing. Run:")
         print(f"   {sys.executable} -m pip install -r {os.path.join(SKILL_DIR, 'requirements.txt')}")
     

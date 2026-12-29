@@ -14,6 +14,7 @@ from typing import cast
 
 import numpy as np
 import trimesh
+from PIL import ImageColor
 
 from bambu_studio_ai import _json
 from bambu_studio_ai.cad import _backend
@@ -41,6 +42,17 @@ class MissingPackageError(BuildError):
 
 
 @dataclass(frozen=True)
+class ColouredPart:
+    """One part of an object in several filaments, in the object's coordinates."""
+
+    name: str
+    colour: str
+    """``#RRGGBB``"""
+    vertices: FloatArray
+    faces: _backend.IntArray
+
+
+@dataclass(frozen=True)
 class Piece:
     """One part to print, standing on the plate, in millimetres."""
 
@@ -52,6 +64,10 @@ class Piece:
     coloured: trimesh.Scene | None
     """The same part with its colours, for ``colorize``; ``None`` if it has none."""
     bodies: int
+    parts: tuple[ColouredPart, ...] = ()
+    """What the piece consists of, when the script gave its parts colours."""
+    overlap_mm3: float = 0.0
+    """Volume that more than one part claims."""
 
 
 @dataclass
@@ -64,6 +80,8 @@ class _Body:
     faces: _backend.IntArray
     colours: FloatArray | None
     step: bytes | None = field(repr=False)
+    filament: str | None = None
+    """Colour the script gave this piece in ``colors``."""
 
 
 def uses_blender(script: Path) -> bool:
@@ -94,6 +112,8 @@ def build(script: Path, blender: Sequence[str], timeout_s: float) -> list[Piece]
             command = [sys.executable, str(PYTHON_HARNESS)]
         _run([*command, str(script.resolve()), str(folder)], script.resolve().parent, timeout_s)
         bodies = _read_bodies(folder)
+    if any(body.filament for body in bodies):
+        return [_assembly(bodies)]
     names = list(dict.fromkeys(body.piece for body in bodies))
     return [_piece(name, [body for body in bodies if body.piece == name]) for name in names]
 
@@ -142,28 +162,69 @@ def _read_bodies(folder: Path) -> list[_Body]:
                     faces=np.asarray(arrays["faces"], dtype=np.int64),
                     colours=None if colours is None else np.asarray(colours, dtype=np.float64),
                     step=(folder / cast("str", step)).read_bytes() if step else None,
+                    filament=cast("str | None", data.get("colour")),
                 )
             )
     return bodies
 
 
-def _piece(name: str, bodies: list[_Body]) -> Piece:
-    """Join the bodies into one closed solid that stands on the plate, centred on it."""
-    solids: list[_backend.Solid] = []
-    for body in bodies:
-        solid = _backend.to_solid(body.vertices, body.faces)
-        if solid is None:
-            raise BuildError(
-                f"{body.name!r} is not a closed solid (it has holes, loose faces or no volume); "
-                "give it thickness, or close it with a boolean or a voxel remesh"
-            )
-        solids.append(solid)
-    joined = _backend.union(solids)
-    vertices, faces = _backend.from_solid(joined)
-    if len(faces) == 0:
+def _solid(body: _Body) -> _backend.Solid:
+    solid = _backend.to_solid(body.vertices, body.faces)
+    if solid is None:
+        raise BuildError(
+            f"{body.name!r} is not a closed solid (it has holes, loose faces or no volume); "
+            "give it thickness, or close it with a boolean or a voxel remesh"
+        )
+    return solid
+
+
+def _onto_plate(vertices: FloatArray) -> FloatArray:
+    """The move that centres a shape on x and y and stands it on z = 0."""
+    if len(vertices) == 0:
         raise BuildError("the shape is empty: check the subtractions")
     low, high = vertices.min(axis=0), vertices.max(axis=0)
-    shift = np.array([-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]])
+    return np.array([-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]])
+
+
+def _assembly(bodies: list[_Body]) -> Piece:
+    """One object in several filaments: its parts keep their place relative to each other."""
+    solids = [_solid(body) for body in bodies]
+    joined = _backend.union(solids)
+    vertices, faces = _backend.from_solid(joined)
+    shift = _onto_plate(vertices)
+    whole = trimesh.Trimesh(vertices + shift, faces, process=False)
+    parts: list[ColouredPart] = []
+    volume = 0.0
+    for body, solid in zip(bodies, solids, strict=True):
+        corners, triangles = _backend.from_solid(solid)
+        parts.append(ColouredPart(body.piece, _hex(body), corners + shift, triangles))
+        volume += float(solid.volume())
+    return Piece(
+        name="",
+        solid=whole,
+        step=None,
+        coloured=None,
+        bodies=_backend.count_bodies(joined),
+        parts=tuple(parts),
+        overlap_mm3=max(0.0, volume - float(joined.volume())),
+    )
+
+
+def _hex(body: _Body) -> str:
+    try:
+        rgb = ImageColor.getrgb(body.filament or "")[:3]
+    except ValueError as error:
+        raise BuildError(
+            f"{body.filament!r} is not a color for {body.piece!r}; write it as '#RRGGBB'"
+        ) from error
+    return "#" + "".join(f"{channel:02X}" for channel in rgb)
+
+
+def _piece(name: str, bodies: list[_Body]) -> Piece:
+    """Join the bodies into one closed solid that stands on the plate, centred on it."""
+    joined = _backend.union([_solid(body) for body in bodies])
+    vertices, faces = _backend.from_solid(joined)
+    shift = _onto_plate(vertices)
     coloured = None
     if any(body.colours is not None for body in bodies):
         coloured = _backend.coloured_scene(

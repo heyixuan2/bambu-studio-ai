@@ -108,3 +108,17 @@ def test_a_bad_bond_range_is_refused(bond):
     with pytest.raises(SystemExit) as error:
         risk.main(["a.3mf", "--bond", bond])
     assert error.value.code == 2
+
+
+def test_places_are_named_in_words():
+    from bambu_studio_ai.strength.place import describe_place
+    box = np.array([[[100, 100, 0], [200, 100, 0], [200, 180, 50.0]]])
+    assert describe_place(np.array([195, 105, 12.0]), box) == (
+        "at the right, near the front, 12 mm up (x +45, y -35 from the middle)")
+    assert describe_place(np.array([150, 140, 0.0]), box) == "in the middle, 0 mm up (x 0, y 0 from the middle)"
+
+
+def test_the_assumed_bond_matters_only_with_supports(report):
+    from dataclasses import replace
+    assert any("How hard supports stick" in note for note in risk.warnings(report))
+    assert not any("How hard supports stick" in note for note in risk.warnings(replace(report, removals=[])))

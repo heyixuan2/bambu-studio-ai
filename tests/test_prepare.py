@@ -149,6 +149,16 @@ def prepare_bond():
     return BondRange(0.1, 1.0, calibrated=False)
 
 
+def test_without_supports_nothing_is_said_about_them(tmp_path, capsys, fake_slicer):
+    seen = fake_slicer(gcode="; FEATURE: Outer wall\nG1 X1 E1")
+    (bracket_solid(4.0)).export(tmp_path / "part.stl")
+    assert prepare.main([str(tmp_path / "part.stl"), "--printer", "A1", "--orientations", "1"]) == 0
+    said = capsys.readouterr().out
+    assert len(seen) == 2 and said.count("as modelled, no supports needed: ") == 1
+    assert "supports come off" not in said and "How hard supports stick" not in said
+    assert "from the middle)" in said  # where it is weakest, in words
+
+
 def test_a_part_that_breaks_gets_no_print_file(tmp_path, capsys, fake_slicer, monkeypatch):
     fake_slicer(shelf=2.0)
     monkeypatch.setattr("bambu_studio_ai.strength.analysis.ASSUMED_BOND",
@@ -224,3 +234,37 @@ def test_slice_trials_reports_failures_by_name(tmp_path, fake_slicer):
     job = SliceJob(model=tmp_path / "a.stl", output=tmp_path / "a", machine={}, process={}, filament={})
     done, problems = slice_trials(["cli"], job, poses, tmp_path)
     assert done == [] and problems[0] == "as modelled, tree supports: boom"
+
+
+def test_two_tilted_orientations_without_supports_are_both_kept(tmp_path, fake_slicer):
+    fake_slicer(gcode="; FEATURE: Outer wall\nG1 X1 E1")
+    pose = propose_poses(trimesh.creation.box((20, 20, 20)), ROOM, 1)[0]
+    poses = [replace(pose, name="tilted onto another side", as_modelled=False) for _ in range(2)]
+    job = SliceJob(model=tmp_path / "a.stl", output=tmp_path / "a", machine={}, process={}, filament={})
+    done, problems = slice_trials(["cli"], job, poses, tmp_path)
+    assert [trial.pose for trial in done] == poses and not problems
+    assert done[0].pose is poses[0] and done[1].pose is poses[1]
+
+
+@pytest.mark.slicer
+@pytest.mark.parametrize(("printer", "sides"), [("A1 Mini", {None}), ("H2D", {"left", "right"})])
+def test_a_real_part_in_two_colours(tmp_path, capsys, printer, sides):
+    import cad
+    from bambu_studio_ai.slicing import find_cli
+    if find_cli() is None:
+        pytest.skip("Bambu Studio is not installed")
+    (tmp_path / "sign.py").write_text("""
+import manifold3d as m3d
+cube = m3d.Manifold.cube
+ink = cube([10, 10, 0.6]).translate([5, 5, 3.4]) + cube([10, 10, 0.6]).translate([25, 5, 3.4])
+result = {"sign": cube([40, 20, 4]) - ink, "ink": ink}
+colors = {"sign": "navy", "ink": "white"}
+""", encoding="utf-8")
+    assert cad.main([str(tmp_path / "sign.py")]) == 0
+    capsys.readouterr()
+    code = prepare.main([str(tmp_path / "sign.3mf"), "--printer", printer, "--json"])
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0, result
+    filaments = result["chosen"]["filaments"]
+    assert [f["color"] for f in filaments] == ["#000080", "#FFFFFF"]
+    assert all(f["grams"] > 0 for f in filaments) and {f["nozzle"] for f in filaments} == sides

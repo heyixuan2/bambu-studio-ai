@@ -195,6 +195,7 @@ generation services.
 | API key for models | Not needed | Your own, for the generation services |
 | Best at | Functional parts and simple shapes | Detailed figures, and likeness to a photo |
 | Checked against your request | Size, holes and wall thickness | Size only |
+| Several colors | One part in several filaments, straight from the code, with letters; or colors from a textured model | Colors from a textured model |
 | Supports | Compares orientations and support types, and calculates whether removing them breaks the part | Overhangs are reported, removal isn't checked |
 | File you open | Already sliced, with plate, layers, walls, infill and supports set | Sliced with Bambu Studio's standard settings |
 | Status | Current. Not yet confirmed by a real print | Kept as it is, no new features |
@@ -213,6 +214,15 @@ To install v3 instead: `npx skills add heyixuan2/bambu-studio-ai#v3`. Changes to
 | *"Model the thing in this photo, 8 cm tall"* | *"Make this model 4 colors for my AMS Lite"* | *"Watch this print and tell me if anything goes wrong"* |
 | *"Find me a good cable organizer on MakerWorld"* | *"Is this OK to print in ABS on a P1S?"* | *"How long is left? What's the nozzle temperature?"* |
 | *"Model a wall bracket for a 32 mm pipe"* | *"How long will this take, and how much filament?"* | *"Tell me when the print starts"* |
+
+<br>
+
+## Example: Token City
+
+A board for the month with a slot for each day, and a small tower for each day's AI tokens, as tall as
+the day was busy. *"Make my January board"* gives a checked two-color file, *"make today's tower"* reads
+the token numbers from the session logs on your computer (never the messages) and makes the tower.
+See [how it works](examples/token-city/README.md).
 
 <br>
 

@@ -7,3 +7,4 @@ numpy>=1.24
 Pillow>=9.1  # Image.Resampling, Quantize and Dither enums (preview renderer)
 scipy>=1.10
 manifold3d>=3.0
+fonttools>=4.40  # letters on parts (bambu_studio_ai.cad.lettering)

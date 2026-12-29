@@ -14,8 +14,14 @@ The script leaves its shape in a variable called `result`:
     result = m3d.Manifold.cube([40, 20, 5], True) - m3d.Manifold.cylinder(10, 2.25, center=True)
 
 A trimesh mesh works too. For several parts to print separately, make `result` a dict of
-named shapes. A script that imports `bpy` runs in Blender (1 unit = 1 mm) and needs no
-`result`: every visible object is joined into one part. References: references/cad.md.
+named shapes. To print them as ONE object in several colours (AMS), name the colours too:
+
+    result = {"sign": sign - letters, "letters": letters}
+    colors = {"sign": "#1B2A41", "letters": "white"}
+
+That writes one Bambu Studio project (.3mf) with a filament per colour, for prepare.py. Letters
+and numbers come from bambu_studio_ai.cad.lettering. A script that imports `bpy` runs in
+Blender (1 unit = 1 mm) and needs no `result`: every visible object is joined into one part. References: references/cad.md.
 
 The code runs as you, with your files and network, like any script. Only run code that you
 wrote for this task or have read.
@@ -42,6 +48,8 @@ from common import (
 )
 
 DEFAULT_TIMEOUT_S = 300
+#: Parts that share less than this only touch; rounding makes it a little more than nothing.
+OVERLAP_MM3 = 1.0
 FORMATS = (".stl", ".3mf", ".obj", ".ply")
 
 
@@ -53,7 +61,8 @@ def build_parser():
     p.add_argument("script", type=Path, help="Python file that leaves its shape in `result`, "
                                              "or a Blender script (imports bpy)")
     p.add_argument("-o", "--output", type=Path,
-                   help="mesh to write: .stl, .3mf, .obj or .ply (default: <script>.stl)")
+                   help="mesh to write: .stl, .3mf, .obj or .ply (default: <script>.stl; "
+                        "with `colors` always a .3mf)")
     p.add_argument("--timeout", type=positive_number, default=DEFAULT_TIMEOUT_S, metavar="SECONDS",
                    help=f"stop the script after this long (default {DEFAULT_TIMEOUT_S})")
     p.add_argument("--json", action="store_true", help="one JSON result on stdout")
@@ -90,6 +99,11 @@ def main(argv=None):
                         EXIT_DEPENDENCY, "dependency")
         print(f"🔧 Running {args.script.name}{' in Blender' if blender else ''}...", file=sys.stderr)
         pieces = build(args.script, [blender], args.timeout)
+        if pieces[0].parts:
+            if args.output and output.suffix.lower() != ".3mf":
+                return fail("A part in several colors is saved as one Bambu Studio project: "
+                            f"use -o {output.with_suffix('.3mf').name}", EXIT_CONFIG, "bad_input")
+            output = output.with_suffix(".3mf")
         parts = [save(piece, output) for piece in pieces]
     except MissingPackageError as e:
         return fail(f"The script needs {e.package}, which is not installed. "
@@ -102,6 +116,11 @@ def main(argv=None):
     for part in parts:
         size = " x ".join(f"{edge:.2f}" for edge in part["size_mm"])
         print(f"✅ {part['file']}: {size} mm, {part['volume_cm3']:.2f} cm3, closed", file=out)
+        for filament in part["filaments"]:
+            print(f"   {describe_filament(filament)}", file=out)
+        if part["overlap_mm3"] > OVERLAP_MM3:
+            print(f"⚠️  Its parts overlap by {part['overlap_mm3']:.0f} mm3, so the slicer decides the "
+                  "color there. Cut one out of the other: board - letters.", file=out)
         if part["bodies"] > 1:
             print(f"⚠️  It consists of {part['bodies']} pieces that don't touch each other; loose "
                   "pieces fall over or print in mid-air.", file=out)
@@ -120,7 +139,11 @@ def save(piece, output):
     name = re.sub(r"[^\w-]+", "_", piece.name)
     path = output.with_name(f"{output.stem}_{name}{output.suffix}") if name else output
     path.parent.mkdir(parents=True, exist_ok=True)
-    piece.solid.export(path)
+    if piece.parts:
+        filaments = write_coloured(piece, path)
+    else:
+        filaments = []
+        piece.solid.export(path)
     step = coloured = None
     if piece.step:
         step = path.with_suffix(".step")
@@ -134,9 +157,41 @@ def save(piece, output):
         "size_mm": [round(float(edge), 3) for edge in piece.solid.extents],
         "volume_cm3": round(float(piece.solid.volume) / 1000, 3),
         "bodies": piece.bodies,
+        "filaments": filaments,
+        "overlap_mm3": round(piece.overlap_mm3, 1),
         "step": step and str(step),
         "coloured": coloured and str(coloured),
     }
+
+
+def write_coloured(piece, path):
+    """Write one object in several filaments; return its filaments, one per colour."""
+    from bambu_studio_ai.color import Filament, ProjectPart, nearest_filaments, write_project
+    from colorize.bambu_map import load_bambu_palette
+
+    colours = list(dict.fromkeys(part.colour for part in piece.parts))
+    path.write_bytes(write_project(
+        [ProjectPart(part.name, part.vertices, part.faces, colours.index(part.colour) + 1)
+         for part in piece.parts], colours, path.stem))
+    catalogue = [Filament(entry["line"], entry["name"], entry["hex"]) for entry in load_bambu_palette()]
+    return [
+        {
+            "slot": slot,
+            "color": colour,
+            "parts": [part.name for part in piece.parts if part.colour == colour],
+            "suggested_filament": match and {
+                "line": match.filament.line, "name": match.filament.name,
+                "hex": match.filament.hex, "delta_e": match.delta_e},
+        }
+        for slot, (colour, match) in enumerate(
+            zip(colours, nearest_filaments(colours, catalogue), strict=True), 1)
+    ]
+
+
+def describe_filament(filament):
+    match = filament["suggested_filament"]
+    hint = f", nearest Bambu filament: {match['line']} {match['name']}" if match else ""
+    return f"Filament {filament['slot']} {filament['color']}: {', '.join(filament['parts'])}{hint}"
 
 
 if __name__ == "__main__":

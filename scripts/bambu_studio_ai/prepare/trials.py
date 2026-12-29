@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import cast
 
@@ -30,6 +30,10 @@ class Trial:
     print_ready: Path
     estimate: Estimate
     support_g: float
+    colours: tuple[str, ...] = ()
+    """``#RRGGBB`` of each filament, when the model has colours."""
+    nozzles: Mapping[int, str] = field(default_factory=dict[int, str])
+    """``"left"`` or ``"right"`` for each filament slot, on a printer with two nozzles."""
 
     @property
     def name(self) -> str:
@@ -73,7 +77,14 @@ def slice_trials(
     with ThreadPoolExecutor(_AT_ONCE) as pool:
         running = [pool.submit(_slice, cli, pose, kind, job) for pose, kind, job in jobs]
         results = [future.result() for future in running]
-    trials = [result for result in results if isinstance(result, Trial)]
+    trials: list[Trial] = []
+    bare: set[int] = set()  # poses by identity: tilted ones share their name
+    for result in results:
+        if isinstance(result, str) or (result.supports == "none" and id(result.pose) in bare):
+            continue  # without supports both support types give the same print
+        if result.supports == "none":
+            bare.add(id(result.pose))
+        trials.append(result)
     return trials, [result for result in results if isinstance(result, str)]
 
 
@@ -98,6 +109,8 @@ def _slice(cli: Sequence[str], pose: Pose, kind: str, job: SliceJob) -> Trial | 
         print_ready=result.print_ready_file or job.output,
         estimate=result.estimate,
         support_g=volume / 1000 * _density(job),
+        colours=result.colours,
+        nozzles=result.nozzles,
     )
 
 

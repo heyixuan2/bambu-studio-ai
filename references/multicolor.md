@@ -4,6 +4,12 @@
 triangles are already painted** with up to 8 filaments. Open it and the filament list already
 holds one filament per colour; you only map them to AMS slots. Pure Python, no Blender.
 
+**If you model the part in code, you don't need `colorize`.** Name the colors in the script
+(`colors = {"sign": "#1B2A41", "letters": "white"}`) and `cad.py` writes one object with a filament
+per part, which `prepare.py` checks and slices: see
+[cad.md](cad.md#letters-and-several-colors-in-one-part). `colorize` is for models whose colour is
+painted on: Blender materials and textured downloads.
+
 ## Two ways to get colour into Bambu Studio
 
 | | `colorize` → project 3MF | Textured GLB straight into Bambu Studio 2.7+ |
@@ -29,8 +35,8 @@ than the mesh) and the user wants to keep that detail.
    ```
    python3 scripts/cad.py mushroom.py -o mushroom.stl      # also writes mushroom.glb
    ```
-   Run `prepare.py` on the STL first, so that the shape is known to print. Its verdict is for that file:
-   the coloured project is sliced again in the app, with new supports, so say that it wasn't checked.
+   Run `prepare.py` on the STL first, so that the shape is known to print. The project from step 3
+   can go through `prepare.py` as well; it then keeps the orientation it was modelled in.
 3. **Colorize**:
    ```
    python3 scripts/colorize mushroom.glb --height 70 --json
@@ -44,7 +50,10 @@ than the mesh) and the user wants to keep that detail.
    again.
 5. **Send one consolidated report** (template below) with the preview and wait for the answer.
    If they want changes, re-run colorize with adjusted options and report again.
-6. **Open** it: `python3 scripts/bambu.py open mushroom_multicolor.3mf` (see
+6. **Slice it for the user's printer** with `python3 scripts/prepare.py mushroom_multicolor.3mf
+   --printer P1S`, which also reports grams per filament and, on a printer with two nozzles, which
+   side each filament goes to. Or **open** it as it is:
+   `python3 scripts/bambu.py open mushroom_multicolor.3mf` (see
    [importing](#importing-into-bambu-studio)).
 
 ## Report template

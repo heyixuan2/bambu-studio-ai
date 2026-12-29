@@ -72,6 +72,9 @@ def build_parser():
 
 
 def as_json(report, page):
+    """Coordinates are those of the printer's plate; ``weakest_push_where`` is for people."""
+    from bambu_studio_ai.strength.place import describe_place
+
     push = report.weakest_push
     return {
         "verdict": report.verdict,
@@ -92,6 +95,7 @@ def as_json(report, page):
         ],
         "weakest_push_n": push and round(push[0], 2),
         "weakest_push_at": push and push[1].round(1).tolist(),
+        "weakest_push_where": push and describe_place(push[1], report.triangles),
         "bond_mpa": [report.bond.low_mpa, report.bond.high_mpa],
         "bond_calibrated": report.bond.calibrated,
         "filament": report.strength.filament,
@@ -106,7 +110,7 @@ def warnings(report):
     from bambu_studio_ai.strength.analysis import BLURRED_MM
 
     notes = []
-    if not report.bond.calibrated:
+    if report.removals and not report.bond.calibrated:
         notes.append("How hard supports stick is assumed, not measured; print the test piece "
                      "(scripts/calibrate.py) to replace the guess.")
     if not report.strength.measured:
@@ -121,6 +125,8 @@ def warnings(report):
 
 def explain(report):
     """The verdict in plain words, for people."""
+    from bambu_studio_ai.strength.place import describe_place
+
     supports, bad = len(report.removals), report.breaking
     if report.verdict == "no supports":
         lines = ["✅ This print has no supports to remove."]
@@ -137,16 +143,14 @@ def explain(report):
         lines = ["✅ " + (f"All {supports} supports come" if supports > 1 else "The support comes")
                  + " off without breaking the part."]
     for removal in (bad or report.risky)[:3]:
-        x, y, z = removal.breaks_at
-        lines.append(f"   Breaks at x {x:.0f}, y {y:.0f}, z {z:.0f} mm "
+        lines.append(f"   Breaks {describe_place(removal.breaks_at, report.triangles)} "
                      f"(support above {removal.pulled_mpa:.2g} MPa).")
     push = report.weakest_push
     if push:
-        x, y, z = push[1]
         force = (f"{push[0] / GRAM_FORCE_N:.0f} g" if push[0] < 1000 * GRAM_FORCE_N
                  else f"{push[0] / GRAM_FORCE_N / 1000:.1f} kg")
-        lines.append(f"   Weakest place: about {force} of push at x {x:.0f}, y {y:.0f}, "
-                     f"z {z:.0f} mm.")
+        lines.append(f"   Weakest place: about {force} of push "
+                     f"{describe_place(push[1], report.triangles)}.")
     return lines
 
 
