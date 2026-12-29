@@ -133,7 +133,8 @@ def explain(report):
         lines = [f"⚠️  {len(report.risky)} of {supports} supports break the part if they stick "
                  "well."]
     else:
-        lines = [f"✅ All {supports} supports come off without breaking the part."]
+        lines = ["✅ " + (f"All {supports} supports come" if supports > 1 else "The support comes")
+                 + " off without breaking the part."]
     for removal in (bad or report.risky)[:3]:
         x, y, z = removal.breaks_at
         lines.append(f"   Breaks at x {x:.0f}, y {y:.0f}, z {z:.0f} mm "

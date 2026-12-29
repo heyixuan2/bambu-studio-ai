@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal, cast
 
@@ -125,42 +125,53 @@ def analyse(
         OSError, zipfile.BadZipFile: the file can't be read.
     """
     supports = read_supports(path)
-    mesh = load_mesh(path).mesh
-    strength = strength_of(*_filament(path))
-    triangles = np.asarray(mesh.triangles, dtype=np.float64)
-    cell = cell_mm or _cell_size(abs(float(mesh.volume)))
-    grid = solid_grid(triangles, cell)
-    base = float(triangles[:, :, 2].min())
-    part = ElasticPart(grid, held_below=grid.rigid_base())
-
-    points, faces = _backend.sample_surface(mesh, _CONTACT_SAMPLES, seed=0)
-    normals = np.asarray(mesh.face_normals, dtype=np.float64)[faces]
-    mine = part.touches(points)
-    surface = Surface(points[mine], normals[mine])
-    upper = np.flatnonzero(surface.points[:, 2] > base + _ABOVE_BASE_MM)
-    # Random points come in random order, so the first ones are an even sample.
-    pressed = Surface(surface.points[upper], surface.normals[upper])
-    chosen = upper[:_RESULT_SAMPLES]
-    looked_at = surface.points[chosen] - surface.normals[chosen] * _BELOW_SURFACE_MM
-
-    removals, bond_mpa = pull_off(part, find_contacts(supports, surface, base), looked_at, strength)
-    push = None
-    if presses:
-        share = grid.solid_share(pressed.points, _THIN_BOX_MM)
-        spots = press_spots(pressed, share, presses)
-        push = breaking_push(part, pressed, spots, looked_at, strength)
+    model = _Model(path, cell_mm)
+    contacts = find_contacts(supports, model.surface, model.base)
+    removals, bond_mpa = pull_off(model.part, contacts, model.looked_at, model.strength)
     return RiskReport(
-        triangles=triangles,
+        triangles=model.triangles,
         supports=supports,
-        strength=strength,
+        strength=model.strength,
         bond=bond,
         removals=sorted(removals, key=lambda removal: removal.pulled_mpa),
-        points=looked_at,
-        push_n=push,
+        points=model.looked_at,
+        push_n=model.press(presses) if presses else None,
         bond_mpa=bond_mpa,
-        cell_mm=cell,
-        pieces_ignored=grid.dropped > _LOOSE_SHARE,
+        cell_mm=model.grid.size,
+        pieces_ignored=model.grid.dropped > _LOOSE_SHARE,
     )
+
+
+def add_pushes(report: RiskReport, path: Path, presses: int = DEFAULT_PRESSES) -> RiskReport:
+    """``report``, which :func:`analyse` made from ``path`` without pushes, with them."""
+    return replace(report, push_n=_Model(path, report.cell_mm).press(presses))
+
+
+class _Model:
+    """The part from a sliced file, ready to be loaded, and the points to look at."""
+
+    def __init__(self, path: Path, cell_mm: float | None) -> None:
+        mesh = load_mesh(path).mesh
+        self.strength = strength_of(*_filament(path))
+        self.triangles = np.asarray(mesh.triangles, dtype=np.float64)
+        self.grid = solid_grid(self.triangles, cell_mm or _cell_size(abs(float(mesh.volume))))
+        self.base = float(self.triangles[:, :, 2].min())
+        self.part = ElasticPart(self.grid, held_below=self.grid.rigid_base())
+        points, faces = _backend.sample_surface(mesh, _CONTACT_SAMPLES, seed=0)
+        normals = np.asarray(mesh.face_normals, dtype=np.float64)[faces]
+        mine = self.part.touches(points)
+        self.surface = Surface(points[mine], normals[mine])
+        upper = np.flatnonzero(self.surface.points[:, 2] > self.base + _ABOVE_BASE_MM)
+        self._upper = Surface(self.surface.points[upper], self.surface.normals[upper])
+        # Random points come in random order, so the first ones are an even sample.
+        inwards = self._upper.normals[:_RESULT_SAMPLES] * _BELOW_SURFACE_MM
+        self.looked_at: FloatArray = self._upper.points[:_RESULT_SAMPLES] - inwards
+
+    def press(self, presses: int) -> FloatArray:
+        """Fingertip push that breaks the part at each point looked at (N)."""
+        share = self.grid.solid_share(self._upper.points, _THIN_BOX_MM)
+        spots = press_spots(self._upper, share, presses)
+        return breaking_push(self.part, self._upper, spots, self.looked_at, self.strength)
 
 
 def _cell_size(volume: float) -> float:

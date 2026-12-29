@@ -24,8 +24,9 @@ _HEIGHT_WEIGHT = 1.5
 _ABOVE_MM = 0.2
 _BELOW_MM = -0.4
 _FACING = 0.1
-#: Lines this close together come off as one piece.
-_PATCH_GAP_MM = 1.0
+#: Lines this close together come off as one piece. On a gentle slope the support touches in
+#: strips one layer apart, which this has to bridge.
+_PATCH_GAP_MM = 1.5
 #: Smaller patches are single dots of plastic that don't load the part.
 MIN_PATCH_MM2 = 3.0
 _NEAR_PLATE_MM = 0.6
