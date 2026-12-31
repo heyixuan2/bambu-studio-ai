@@ -22,6 +22,7 @@ Exit codes: 0 ok · 1 slicing failed · 2 bad arguments or settings / printer no
 """
 
 import argparse
+from bambu_studio_ai.slicing import materials
 import json
 import sys
 from pathlib import Path
@@ -142,6 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print one JSON document")
     parser.add_argument("--list-profiles", action="store_true",
                         help="list printers, nozzles, qualities and materials instead of slicing")
+    materials.options(parser)
     return parser
 
 
@@ -228,7 +230,8 @@ def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, libr
         "material": choice.material,
         "machine_profile": choice.machine,
         "process_profile": choice.process,
-        "filament_profiles": [choice.filament],
+        "filament_profiles": list(result.profiles) or [choice.filament],
+        **({"nozzles": result.nozzles} if result.profiles else {}),
         "plate": choice.bed_type or None,
         "settings": settings,
         # total_predication: what the printer shows, start sequence included
@@ -237,7 +240,7 @@ def slice_report(choice: ProfileChoice, result: SliceResult, *, model, cli, libr
         "filament_g": round(estimate.filament_g, 2),
         "filaments": [
             {"slot": use.slot, "filament_id": use.filament_id, "grams": round(use.grams, 2),
-             "profile": choice.filament if use.slot <= max(1, len(result.colours)) else None,
+             "profile": result.profiles[use.slot-1] if result.profiles else choice.filament if use.slot <= max(1, len(result.colours)) else None,
              "color": result.colours[use.slot - 1] if use.slot <= len(result.colours) else None}
             for use in estimate.filaments
         ],
@@ -256,7 +259,7 @@ def print_slice(choice: ProfileChoice, result: SliceResult, settings):
     layer_height = float(settings.get("layer_height", choice.layer_height_mm))
     print(f"🖨️ {choice.printer} · {choice.nozzle} mm nozzle · {layer_height:g} mm layers · "
           f"{choice.material}")
-    print(f"   Profiles: {choice.machine} | {choice.process} | {choice.filament}")
+    print(f"   Profiles: {choice.machine} | {choice.process} | {result.profiles or choice.filament}")
     if choice.bed_type:
         print(f"   Plate: {choice.bed_type}")
     if settings:
@@ -289,7 +292,7 @@ def cmd_slice(args):
     cli, library, code = load_library(as_json=as_json)
     if library is None:
         return code
-    request = PrintRequest(printer=printer, nozzle_mm=args.nozzle, material=args.material,
+    request = PrintRequest(printer=printer, nozzle_mm=args.nozzle, material=args.filaments[0] if args.filaments else args.material,
                            quality=args.quality, layer_height_mm=args.layer_height, plate=args.plate)
     try:
         settings = parse_settings(args.settings)
@@ -299,7 +302,7 @@ def cmd_slice(args):
                        settings=settings, print_ready=print_ready_path(output) if args.print_ready else None,
                        machine=library.flatten("machine", choice.machine),
                        process=library.flatten("process", choice.process),
-                       filament=library.flatten("filament", choice.filament))
+                       materials=materials.resolve(args, library, choice.machine), filament=library.flatten("filament", choice.filament))
     except ResolveError as exc:
         return fail(str(exc), EXIT_CONFIG, as_json=as_json, kind="no_profile")
     except SettingsError as exc:

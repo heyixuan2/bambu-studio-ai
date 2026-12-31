@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -47,6 +48,8 @@ from bambu_studio_ai.slicing.nozzles import record_nozzles
 from bambu_studio_ai.slicing.print_ready import write_print_ready
 from bambu_studio_ai.slicing.profiles import Profile
 from bambu_studio_ai.slicing.settings import changed_process, check_project
+
+from . import materials
 
 DEFAULT_TIMEOUT_S = 300.0
 
@@ -84,6 +87,7 @@ class SliceJob:
     timeout_s: float = DEFAULT_TIMEOUT_S
     settings: Mapping[str, str] = field(default_factory=dict[str, str])
     """Print settings to change in ``process``, e.g. ``{"wall_loops": "4"}``."""
+    materials: materials.Materials | None = None
     print_ready: Path | None = None
     """Also write this ``.gcode.3mf``: the same G-code without the model, which the app
     opens as already sliced, with its Print button enabled."""
@@ -100,6 +104,7 @@ class SliceResult:
     seconds: float
     """Wall-clock time the slice took."""
     print_ready_file: Path | None = None
+    profiles: tuple[str, ...] = ()
     colours: tuple[str, ...] = ()
     """``#RRGGBB`` of each filament, in slot order; empty for a model without colours."""
     nozzles: Mapping[int, str] = field(default_factory=dict[int, str])
@@ -107,7 +112,11 @@ class SliceResult:
 
 
 def build_command(
-    cli: Sequence[str], work_dir: Path, model: Path, colours: Sequence[str] = ()
+    cli: Sequence[str],
+    work_dir: Path,
+    model: Path,
+    colours: Sequence[str] = (),
+    files: Sequence[str] = (),
 ) -> list[str]:
     """The Bambu Studio command line for slicing ``model`` with the presets in ``work_dir``."""
     return [
@@ -116,7 +125,7 @@ def build_command(
         f"{work_dir / 'machine.json'};{work_dir / 'process.json'}",
         "--load-filaments",
         # The same preset for every colour.
-        ";".join([str(work_dir / "filament.json")] * max(1, len(colours))),
+        ";".join(files or [str(work_dir / "filament.json")] * max(1, len(colours))),
         *(["--filament-colour", ";".join(colours)] if colours else []),
         "--slice",
         "0",
@@ -149,24 +158,60 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
             model = work_dir / "model.3mf"
             write_without_settings(job.model, model)
         _write_presets(work_dir, job, several=len(colours) > 1)
-        command = build_command(cli, work_dir, model, colours)
+        files: list[str] = []
+        if job.materials:
+            for i, profile in enumerate(job.materials.profiles):
+                file = work_dir / f"filament{i}.json"
+                file.write_text(json.dumps(dict(profile)), encoding="utf-8")
+                files.append(str(file))
+        command = build_command(cli, work_dir, model, colours, files)
         started = time.monotonic()
+        if job.materials and job.materials.sides:
+            native = work_dir / "native"
+            native.mkdir()
+            bootstrap = build_command(cli, work_dir, model, colours, files)
+            bootstrap[bootstrap.index("--outputdir") + 1] = str(native)
+            _check_and_estimate(native, _run(bootstrap, native, job.timeout_s))
+            materials.grouped(
+                job.model, model, native / _EXPORT_NAME, job.machine, job.materials, colours
+            )
         completed = _run(command, work_dir, job.timeout_s)
         seconds = time.monotonic() - started
         estimate, version = _check_and_estimate(work_dir, completed)
         check_project(work_dir / _EXPORT_NAME, job.process, job.settings)
-        nozzles = record_nozzles(work_dir / _EXPORT_NAME)
-        shutil.move(str(work_dir / _EXPORT_NAME), job.output)
+        if job.materials and job.materials.sides:
+            nozzles = {
+                i: {"1": "left", "2": "right"}[n] for i, n in enumerate(job.materials.sides, 1)
+            }
+        else:
+            nozzles = record_nozzles(work_dir / _EXPORT_NAME)
+        project = work_dir / _EXPORT_NAME
+        ready = work_dir / "ready.gcode.3mf"
+        if job.print_ready:
+            write_print_ready(project, ready)
+        if job.materials:
+            plan = job.materials
+
+            def checked(path: Path) -> bytes:
+                return materials.verify(path, plan, job.machine, colours, job.bed_type)
+
+            code = checked(project)
+            if job.print_ready and checked(ready) != code:
+                raise SliceError("Print file differs from editable G-code")
+        shutil.move(str(project), job.output)
+        if job.print_ready:
+            shutil.move(str(ready), job.print_ready)
+    except (ValueError, KeyError, TypeError, ET.ParseError, zipfile.BadZipFile) as exc:
+        raise SliceError(f"Cannot verify project: {exc}") from exc
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
-    if job.print_ready is not None:
-        write_print_ready(job.output, job.print_ready)
     return SliceResult(
         output_file=job.output,
         estimate=estimate,
         bambu_studio_version=version,
         seconds=seconds,
         print_ready_file=job.print_ready,
+        profiles=tuple(job.materials.names) if job.materials else (),
         colours=colours,
         nozzles=nozzles,
     )
@@ -178,6 +223,9 @@ def _write_presets(work_dir: Path, job: SliceJob, *, several: bool) -> None:
         process["curr_bed_type"] = job.bed_type
     if several:
         process.update(tower_position(job.machine))
+        if job.materials and job.materials.tower:
+            x, y = job.materials.tower
+            process.update(wipe_tower_x=[str(x)], wipe_tower_y=[str(y)])
     presets = (("machine", job.machine), ("process", process), ("filament", job.filament))
     for stem, profile in presets:
         (work_dir / f"{stem}.json").write_text(

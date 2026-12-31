@@ -68,10 +68,10 @@ def write_without_settings(project: Path, target: Path) -> None:
 
 def tower_position(machine: Mapping[str, object]) -> dict[str, list[str]]:
     """Where the prime tower goes: the back left, where every nozzle of the printer reaches."""
-    plate = _points(machine.get("printable_area"))
+    plate = points_mm(machine.get("printable_area"))
     if not plate:
         return {}
-    reach = [_points(area.split(",")) for area in _strings(machine.get("extruder_printable_area"))]
+    reach = [points_mm(area.split(",")) for area in _strings(machine.get("extruder_printable_area"))]
     left = max(min(x for x, _ in area) for area in [plate, *filter(None, reach)])
     back = min(max(y for _, y in area) for area in [plate, *filter(None, reach)])
     return {
@@ -84,7 +84,7 @@ def _strings(value: object) -> list[str]:
     return [str(item) for item in cast("list[object]", value)] if isinstance(value, list) else []
 
 
-def _points(value: object) -> list[tuple[float, float]]:
+def points_mm(value: object) -> list[tuple[float, float]]:
     """``["0x0", "256x0", …]`` as numbers."""
     pairs = [point.split("x") for point in _strings(value) if "x" in point]
     return [(float(pair[0]), float(pair[1])) for pair in pairs]

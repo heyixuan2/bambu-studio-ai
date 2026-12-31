@@ -24,6 +24,7 @@ Exit codes: 0 ready (read the warnings), 1 not printable as it is, 2 bad argumen
 """
 
 import argparse
+from bambu_studio_ai.slicing import materials
 import json
 import shutil
 import sys
@@ -77,6 +78,7 @@ def build_parser():
     p.add_argument("--timeout", type=positive_number, default=300, metavar="SECONDS",
                    help="time allowed for each slice (default 300)")
     p.add_argument("--json", action="store_true", help="one JSON result on stdout")
+    materials.options(p)
     return p
 
 
@@ -141,12 +143,12 @@ def slice_template(args, card, printer, library):
     settings = parse_settings(args.settings)
     check_names(library, settings)
     choice = resolve_profiles(library, PrintRequest(
-        printer=printer, nozzle_mm=nozzle, material=material, quality=args.quality, plate=args.plate))
+        printer=printer, nozzle_mm=nozzle, material=args.filaments[0] if args.filaments else material, quality=args.quality, plate=args.plate))
     return SliceJob(
         model=args.model.resolve(), output=args.model, timeout_s=args.timeout, bed_type=choice.bed_type,
         settings=settings, machine=library.flatten("machine", choice.machine),
         process=library.flatten("process", choice.process),
-        filament=library.flatten("filament", choice.filament))
+        materials=materials.resolve(args, library, choice.machine), filament=library.flatten("filament", choice.filament))
 
 
 def prepare(args, card, printer, cli, template, say):
@@ -174,6 +176,11 @@ def prepare(args, card, printer, cli, template, say):
         for option in judged:
             say(f"   {'➤' if option is best else ' '} {describe(option)}")
         result = finish(args, best, judged, bond, say)
+    if template.materials:
+        result["filament_profiles"]=template.materials.names
+        result["nozzles"]=dict(best.trial.nozzles)
+        for i,name in enumerate(template.materials.names,1):
+            say(f"   Project {i}: {name} {best.trial.nozzles.get(i, '')}")
     remember(result, printer, say)
     return result
 
