@@ -87,10 +87,10 @@ class SliceJob:
     timeout_s: float = DEFAULT_TIMEOUT_S
     settings: Mapping[str, str] = field(default_factory=dict[str, str])
     """Print settings to change in ``process``, e.g. ``{"wall_loops": "4"}``."""
-    materials: materials.Materials | None = None
     print_ready: Path | None = None
     """Also write this ``.gcode.3mf``: the same G-code without the model, which the app
     opens as already sliced, with its Print button enabled."""
+    materials: materials.Materials | None = None
 
 
 @dataclass(frozen=True)
@@ -104,11 +104,11 @@ class SliceResult:
     seconds: float
     """Wall-clock time the slice took."""
     print_ready_file: Path | None = None
-    profiles: tuple[str, ...] = ()
     colours: tuple[str, ...] = ()
     """``#RRGGBB`` of each filament, in slot order; empty for a model without colours."""
     nozzles: Mapping[int, str] = field(default_factory=dict[int, str])
     """``"left"`` or ``"right"`` for each filament slot; empty with a single nozzle."""
+    profiles: tuple[str, ...] = ()
 
 
 def build_command(
@@ -124,7 +124,7 @@ def build_command(
         "--load-settings",
         f"{work_dir / 'machine.json'};{work_dir / 'process.json'}",
         "--load-filaments",
-        # The same preset for every colour.
+        # The original single preset remains the fallback for every colour.
         ";".join(files or [str(work_dir / "filament.json")] * max(1, len(colours))),
         *(["--filament-colour", ";".join(colours)] if colours else []),
         "--slice",
@@ -172,38 +172,15 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
             bootstrap = build_command(cli, work_dir, model, colours, files)
             bootstrap[bootstrap.index("--outputdir") + 1] = str(native)
             _check_and_estimate(native, _run(bootstrap, native, job.timeout_s))
-            materials.grouped(
-                job.model, model, native / _EXPORT_NAME, job.machine, job.materials, colours
-            )
+            materials.grouped(job.model, model, native / _EXPORT_NAME, job.machine, job.materials)
         completed = _run(command, work_dir, job.timeout_s)
         seconds = time.monotonic() - started
         estimate, version = _check_and_estimate(work_dir, completed)
         check_project(work_dir / _EXPORT_NAME, job.process, job.settings)
-        if job.materials and job.materials.sides:
-            nozzles = {
-                i: {"1": "left", "2": "right"}[n] for i, n in enumerate(job.materials.sides, 1)
-            }
-        else:
-            nozzles = record_nozzles(work_dir / _EXPORT_NAME)
-        project = work_dir / _EXPORT_NAME
-        ready = work_dir / "ready.gcode.3mf"
-        if job.print_ready:
-            write_print_ready(project, ready)
-        if job.materials:
-            plan = job.materials
-
-            def checked(path: Path) -> bytes:
-                return materials.verify(path, plan, job.machine, colours, job.bed_type)
-
-            code = checked(project)
-            if job.print_ready and checked(ready) != code:
-                raise SliceError("Print file differs from editable G-code")
-        shutil.move(str(project), job.output)
-        if job.print_ready:
-            shutil.move(str(ready), job.print_ready)
+        nozzles = _publish(work_dir, job, colours)
     except SettingsError:
         raise
-    except (ValueError, KeyError, TypeError, ET.ParseError, zipfile.BadZipFile) as exc:
+    except (ValueError, KeyError, IndexError, TypeError, ET.ParseError, zipfile.BadZipFile) as exc:
         raise SliceError(f"Cannot verify project: {exc}") from exc
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -321,3 +298,27 @@ def _failure_message(
 def _output_tail(completed: subprocess.CompletedProcess[str]) -> str:
     text = (completed.stderr or "").strip() or (completed.stdout or "").strip()
     return "\n".join(text.splitlines()[-_OUTPUT_TAIL_LINES:])
+
+
+def _publish(work_dir: Path, job: SliceJob, colours: tuple[str, ...]) -> dict[int, str]:
+    if job.materials and job.materials.sides:
+        nozzles = {i: {"1": "left", "2": "right"}[n] for i, n in enumerate(job.materials.sides, 1)}
+    else:
+        nozzles = record_nozzles(work_dir / _EXPORT_NAME)
+    project = work_dir / _EXPORT_NAME
+    ready = work_dir / "ready.gcode.3mf"
+    if job.print_ready:
+        write_print_ready(project, ready)
+    if job.materials:
+        plan = job.materials
+
+        def checked(path: Path) -> bytes:
+            return materials.verify(path, plan, job.machine, colours, job.bed_type)
+
+        code = checked(project)
+        if job.print_ready and checked(ready) != code:
+            raise SliceError("Print file differs from editable G-code")
+    shutil.move(str(project), job.output)
+    if job.print_ready:
+        shutil.move(str(ready), job.print_ready)
+    return nozzles

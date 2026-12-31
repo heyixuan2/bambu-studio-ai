@@ -15,6 +15,7 @@ from typing import Any
 
 from .multicolor import MARKER, points_mm, project_colours
 from .profiles import Profile, ProfileLibrary
+from .profiles import text as profile_text
 from .resolve import ResolveError, find_filament
 
 SETTINGS = "Metadata/project_settings.config"
@@ -63,7 +64,15 @@ def resolve(args: argparse.Namespace, library: ProfileLibrary, machine: str) -> 
         raise ResolveError("Expected one H2D extruder (1 left, 2 right) per filament")
     coordinates: list[float] = args.tower_xy or []
     tower = tuple(coordinates)
-    if tower and (not sides or any(not 0 <= v < 1000 for v in tower)):
+    if tower and (
+        not sides
+        or any(
+            not 0 <= v < max(axis)
+            for v, axis in zip(
+                tower, zip(*points_mm(profile["printable_area"]), strict=True), strict=True
+            )
+        )
+    ):
         raise ResolveError("Tower placement requires a valid nozzle map and coordinates")
     return Materials(
         tuple(find_filament(library, (machine, profile), name)[1] for name in args.filaments),
@@ -78,11 +87,11 @@ def grouped(
     native: Path,
     machine: Profile,
     plan: Materials,
-    colours: tuple[str, ...],
 ) -> None:
     """Build a fresh target project, retaining the multipart geometry and its assignments."""
+    colours = project_colours(source)
     points = points_mm(machine["printable_area"])
-    centre = [(min(a) + max(a)) / 2 for a in zip(*points)]
+    centre = [(min(a) + max(a)) / 2 for a in zip(*points, strict=True)]
     zero = [str(int(side) - 1) for side in plan.sides]
     with zipfile.ZipFile(native) as studio:
         config: dict[str, object] = json.loads(studio.read(SETTINGS))
@@ -116,7 +125,7 @@ def grouped(
                 if count != 1:
                     raise ValueError("Expected one multipart build item")
             if key == MODEL:
-                root = ET.fromstring(data)
+                root = parse_xml(data)
                 (plate,) = root.findall("plate")
                 for index, (name, value) in enumerate(
                     (
@@ -138,16 +147,17 @@ def verify(
     """Require independent agreement with Studio's actual slice before exporting either file."""
     with zipfile.ZipFile(path) as archive:
         cfg: dict[str, Any] = json.loads(archive.read(SETTINGS))  # Studio project JSON
-        (plate,) = ET.fromstring(archive.read(INFO)).findall("plate")
+        (plate,) = parse_xml(archive.read(INFO)).findall("plate")
         code = archive.read(CODE)
         if [n for n in archive.namelist() if n.endswith(".gcode")] != [CODE] or hashlib.md5(
             code, usedforsecurity=False
         ).hexdigest() != archive.read(CODE + ".md5").decode().strip().lower():
             raise ValueError("Unexpected plate count or G-code checksum")
-        fields = dict(re.findall(r"^; (\w+) = (.*)$", code.decode(), re.M))
+        fields = _fields(code)
         ids = [str(p["filament_id"]) for p in plan.profiles]
         expected: dict[str, Any] = {
             "filament_ids": ids,
+            "filament_type": [profile_text(p, "filament_type") for p in plan.profiles],
             "filament_settings_id": plan.names,
             "filament_colour": list(colours),
             "printer_model": machine["printer_model"],
@@ -163,12 +173,12 @@ def verify(
                 filament_map_2=zero,
                 filament_nozzle_map=zero,
             )
-            for axis, position in zip("xy", plan.tower):
+            for axis, position in zip("xy", plan.tower, strict=False):
                 key = f"wipe_tower_{axis}"
                 if float(cfg[key][0]) != position or float(fields[key]) != position:
                     raise ValueError("Prime tower moved")
 
-            for xml in (plate, ET.fromstring(archive.read(MODEL)).find("plate")):
+            for xml in (plate, parse_xml(archive.read(MODEL)).find("plate")):
                 if xml is None or [
                     e.get("value") for e in xml.findall("metadata[@key='filament_maps']")
                 ] != [" ".join(plan.sides)]:
@@ -197,19 +207,59 @@ def verify(
                 raise ValueError(
                     f"{key}: expected {value}, project {cfg.get(key)}, G-code {actual}"
                 )
-        nozzles = {n.attrib["id"]: n.attrib["extruder_id"] for n in plate.findall("nozzle")}
-        if plan.sides and (
-            len(nozzles) != len(plate.findall("nozzle")) or sorted(nozzles.values()) != ["1", "2"]
-        ):
-            raise ValueError("Unverifiable dual nozzles")
-        used = sorted(plate.findall("filament"), key=lambda f: int(f.attrib["id"]))
-        if len(used) != len(ids):
-            raise ValueError("Missing or extra filament in slice")
-        for i, f in enumerate(used):
-            if (f.get("id"), f.get("tray_info_idx"), f.get("color")) != (
-                str(i + 1),
-                ids[i],
-                colours[i],
-            ) or (plan.sides and nozzles[f.attrib["group_id"]] != plan.sides[i]):
-                raise ValueError(f"Unexpected sliced material or nozzle at index {i + 1}")
+        _check_groups(plate, plan, ids, colours)
+        if plan.sides:
+            _diameters(plate, cfg["nozzle_diameter"])
         return code
+
+
+def parse_xml(data: bytes) -> ET.Element:
+    """Read only UTF-8 metadata without DTDs or entity declarations."""
+    text = data.decode("utf-8")
+    if "<!" in text or "\0" in text:
+        raise ValueError("Unexpected XML declaration")
+    return ET.fromstring(text)  # noqa: S314 (DTD and entity declarations rejected above)
+
+
+def _check_groups(
+    plate: ET.Element, plan: Materials, ids: list[str], colours: tuple[str, ...]
+) -> None:
+    nozzles = {n.attrib["id"]: n.attrib["extruder_id"] for n in plate.findall("nozzle")}
+    if plan.sides and (
+        len(nozzles) != len(plate.findall("nozzle"))
+        or len(set(nozzles.values())) != len(nozzles)
+        or not set(plan.sides) <= set(nozzles.values()) <= {"1", "2"}
+    ):
+        raise ValueError("Unverifiable H2D nozzle groups")
+    used = sorted(plate.findall("filament"), key=lambda f: int(f.attrib["id"]))
+    if len(used) != len(ids):
+        raise ValueError("Missing or extra filament in slice")
+    for i, f in enumerate(used):
+        if (f.get("id"), f.get("tray_info_idx"), f.get("color")) != (
+            str(i + 1),
+            ids[i],
+            colours[i],
+        ) or (plan.sides and nozzles.get(f.get("group_id", "")) != plan.sides[i]):
+            raise ValueError(f"Unexpected sliced material or nozzle at index {i + 1}")
+
+
+def _fields(code: bytes) -> dict[str, str]:
+    block = code.split(b"; CONFIG_BLOCK_START", 1)[-1].split(b"; CONFIG_BLOCK_END", 1)[0]
+    result: dict[str, str] = {}
+    for key, value in re.findall(r"^; (\w+) = (.*)$", block.decode(), re.M):
+        if key in result and result[key] != value:
+            raise ValueError(f"Conflicting G-code setting {key}")
+        result[key] = value
+    return result
+
+
+def _diameters(plate: ET.Element, diameters: list[str]) -> None:
+    actual: dict[str, float] = {}
+    for n in plate.findall("nozzle"):
+        diameter = float(n.attrib["nozzle_diameter"])
+        if diameter != float(diameters[int(n.attrib["extruder_id"]) - 1]):
+            raise ValueError("Nozzle diameter differs from requested machine")
+        actual[n.attrib["id"]] = diameter
+    for f in plate.findall("filament"):
+        if float(f.attrib["nozzle_diameter"]) != actual[f.attrib["group_id"]]:
+            raise ValueError("Filament nozzle diameter differs from its group")

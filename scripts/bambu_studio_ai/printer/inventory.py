@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import json
 import math
-import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..slicing.materials import parse_xml
 from .report import parse_trays
+
+_DUAL = 2
+_STANDARD = 4
+_HT_START = 128
+_HT_END = 154
+_LOW = 10
 
 
 @dataclass(frozen=True)
@@ -27,7 +34,15 @@ class Demand:
 def demands(project: Path) -> list[Demand]:
     """Resolve group IDs through the slice's nozzle table, never through AMS IDs."""
     with zipfile.ZipFile(project) as archive:
-        (plate,) = ET.fromstring(archive.read("Metadata/slice_info.config")).findall("plate")
+        dual = (
+            len(
+                json.loads(archive.read("Metadata/project_settings.config")).get(
+                    "nozzle_diameter", []
+                )
+            )
+            == _DUAL
+        )
+        (plate,) = parse_xml(archive.read("Metadata/slice_info.config")).findall("plate")
     sides = {"1": "left", "2": "right"}
     nozzles = {
         n.attrib["id"]: sides.get(n.attrib["extruder_id"], "") for n in plate.findall("nozzle")
@@ -38,7 +53,7 @@ def demands(project: Path) -> list[Demand]:
             f.get("tray_info_idx", ""),
             f.get("type", ""),
             f.get("color", "").upper(),
-            nozzles.get(f.get("group_id", ""), "") if len(nozzles) > 1 else "",
+            nozzles.get(f.get("group_id", ""), "") if dual else "",
             float(f.attrib["used_g"]),
         )
         for f in plate.findall("filament")
@@ -56,13 +71,13 @@ def compare(report: dict[str, Any], needs: list[Demand]) -> list[str]:
             tray = trays[0]
             if (
                 tray.unit is None
-                or not (0 <= tray.unit < 4 or 128 <= tray.unit < 154)
-                or tray.slot >= 4
+                or not (0 <= tray.unit < _STANDARD or _HT_START <= tray.unit < _HT_END)
+                or tray.slot >= _STANDARD
             ):
                 continue
             label = (
                 f"HT-{chr(65 + tray.unit - 128)}"
-                if tray.unit >= 128
+                if tray.unit >= _HT_START
                 else f"{chr(65 + tray.unit)}{tray.slot + 1}"
             )
             side = unit.get("side", "")
@@ -95,7 +110,7 @@ def compare(report: dict[str, Any], needs: list[Demand]) -> list[str]:
         candidates = [
             item
             for item in inventory
-            if all(not a or not b or a == b for a, b in zip(item[1], wanted))
+            if all(not a or not b or a == b for a, b in zip(item[1], wanted, strict=True))
         ]
         if len(candidates) != 1:
             labels = ", ".join(c[0] for c in candidates)
@@ -117,6 +132,6 @@ def compare(report: dict[str, Any], needs: list[Demand]) -> list[str]:
         elif grams < need.grams:
             issues.append(f"insufficient: {grams:g} g left, need {need.grams:g} g")
         if pct is not None:
-            issues.append(("low: " if pct <= 10 else "") + f"{pct}% left")
+            issues.append(("low: " if pct <= _LOW else "") + f"{pct}% left")
         notes.append(prefix + label + "; " + "; ".join(issues or ["check before printing"]))
     return notes or ["No sliced material information; check AMS manually"]

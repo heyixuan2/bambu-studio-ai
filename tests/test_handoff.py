@@ -52,3 +52,41 @@ def test_explicit_feedback_only(tmp_path, monkeypatch, capsys):
         results.calibrated_gap(1, "H2D")
     assert results.main([*args, "--fit", "good", "--measured-gap", "0.23", "--tested-gap", "0.3"]) == 0
     assert results.calibrated_gap(2, "H2D") == 0.3
+
+
+def test_mqtt_requires_opt_in_and_redacts_missing_configuration(monkeypatch):
+    from types import SimpleNamespace
+    from bambu_studio_ai.printer import inventory
+
+    args = prepare.build_parser().parse_args(["model.3mf"])
+    read = Mock(
+        return_value={
+            "ams": {
+                "ams": [
+                    {
+                        "id": 128,
+                        "side": "left",
+                        "tray": [{"id": 0, "tray_info_idx": "GFA01", "tray_type": "PLA", "tray_color": "F7D959FF"}],
+                    }
+                ]
+            }
+        }
+    )
+    monkeypatch.setattr(bambu, "read_report", read)
+    monkeypatch.setattr(inventory, "demands", lambda _: [Demand(1, "GFA01", "PLA", "#F7D959", "left", 12)])
+    assert "Offline" in prepare.inventory_check(args, args.model)[0]
+    args.ams = True
+    monkeypatch.setattr(bambu, "printer_settings", lambda _: SimpleNamespace(missing=lambda: ["serial"]))
+    assert "configure" in prepare.inventory_check(args, args.model)[0]
+    read.assert_not_called()
+    monkeypatch.setattr(bambu, "printer_settings", lambda _: SimpleNamespace(missing=lambda: []))
+    assert "HT-A" in prepare.inventory_check(args, args.model)[0]
+    read.assert_called_once()
+
+
+def test_failed_prepare_cannot_launch(monkeypatch, tmp_path, capsys):
+    launch = Mock()
+    monkeypatch.setattr(bambu, "open_in_bambu_studio", launch)
+    assert prepare.main([str(tmp_path / "missing.stl"), "--open", "print", "--json"]) == 2
+    assert "error" in json.loads(capsys.readouterr().out)
+    launch.assert_not_called()

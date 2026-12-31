@@ -71,7 +71,9 @@ def tower_position(machine: Mapping[str, object]) -> dict[str, list[str]]:
     plate = points_mm(machine.get("printable_area"))
     if not plate:
         return {}
-    reach = [points_mm(area.split(",")) for area in _strings(machine.get("extruder_printable_area"))]
+    reach = [
+        points_mm(area.split(",")) for area in _strings(machine.get("extruder_printable_area"))
+    ]
     left = max(min(x for x, _ in area) for area in [plate, *filter(None, reach)])
     back = min(max(y for _, y in area) for area in [plate, *filter(None, reach)])
     return {
