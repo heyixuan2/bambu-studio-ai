@@ -1,7 +1,8 @@
 ---
 name: bambu-studio-ai
 description: >-
-  Makes 3D prints for Bambu Lab printers that work the first time. Finds models online (MakerWorld,
+  First discover the local Bambu Studio CLI with scripts/doctor.py --json. Slice offline, show
+  the interactive HTML plate preview, then open in Studio on request. Finds models online (MakerWorld,
   Printables), or models them in code from a description, a photo or a 360-degree video, with no
   generation API. Compares the result with what was asked for, checks that it can be printed, picks
   orientation and supports, calculates whether the part survives having its supports removed (3D risk
@@ -23,6 +24,21 @@ metadata:
 ---
 
 # Bambu Studio AI
+
+## First action from any working directory
+
+Use the absolute folder containing this SKILL.md as SKILL. Keep the project working directory.
+Run the following with the skill’s Python (Windows uses .venv/Scripts/python.exe, or use python3
+if there is no venv). The local Studio app includes the slicing CLI. No Computer Use is needed.
+
+```sh
+"$SKILL/.venv/bin/python" "$SKILL/scripts/doctor.py" --json
+```
+
+Follow its commands using the confirmed machine and model. Show prepare’s **preview_file**
+first, including coverage and warnings. Only after the user chooses, run the listed bambu.py
+open command for the editable project or sliced file. The user starts printing. Missing printer
+credentials do not prevent offline preparation. Never open Studio to discover its capabilities.
 
 Turns "print me X" into a file that opens in Bambu Studio ready to print. The goal is not a nice
 model; it is a print that works the first time.
@@ -73,7 +89,7 @@ occasionally damage hardware.
 
 ## Showing results to the user
 
-If your interface can show images, show the preview directly. Otherwise open it for the user (`open` on
+Show the HTML first. For additional images use inline display when available, or (`open` on
 macOS, `xdg-open` on Linux, `start` on Windows) and give the path. The risk page is an HTML file that
 opens in a browser. If you can look at images yourself, check the preview before presenting it: a part
 lying the wrong way or a mangled shape is easier to see than to measure.

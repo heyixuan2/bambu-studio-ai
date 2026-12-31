@@ -5,13 +5,13 @@
     "url": "https://github.com/heyixuan2"
   },
   "metadata": {
-    "description": "Bambu Studio AI: prints for Bambu Lab printers that work the first time."
+    "description": "Discover the local Bambu Studio CLI with scripts/doctor.py --json. Prepare models offline, inspect interactive HTML plate risks, and open in Studio on request. The user starts printing."
   },
   "plugins": [
     {
       "name": "bambu-studio-ai",
       "source": "./",
-      "description": "Makes 3D prints for Bambu Lab printers that work the first time: models parts in code, checks them, picks orientation and supports, and writes a file that opens in Bambu Studio already sliced."
+      "description": "Discover the local Bambu Studio CLI with scripts/doctor.py --json. Prepare models offline, inspect interactive HTML plate risks, and open in Studio on request. The user starts printing."
     }
   ]
 }

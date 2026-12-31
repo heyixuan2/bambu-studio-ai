@@ -1,7 +1,7 @@
 {
   "name": "bambu-studio-ai",
   "version": "4.1.0",
-  "description": "Makes 3D prints for Bambu Lab printers that work the first time: models parts in code, checks them, picks orientation and supports, and writes a file that opens in Bambu Studio already sliced.",
+  "description": "Discover the local Bambu Studio CLI with scripts/doctor.py --json. Prepare models offline, inspect interactive HTML plate risks, and open in Studio on request. The user starts printing.",
   "author": {
     "name": "TieGaier",
     "url": "https://github.com/heyixuan2"
@@ -18,10 +18,11 @@
   "skills": "./.codex-plugin/skills/",
   "interface": {
     "displayName": "Bambu Studio AI",
-    "shortDescription": "Make prints that work the first time on Bambu Lab printers",
+    "shortDescription": "Discover local Studio, slice offline and review each plate in 3D",
     "developerName": "TieGaier",
     "category": "Creativity",
     "defaultPrompt": [
+      "Check local Bambu Studio capabilities first and show a 3D HTML preview before opening Studio.",
       "Design a headphone hook for under my desk and get it ready for my A1."
     ],
     "logo": "./assets/icon.png"
