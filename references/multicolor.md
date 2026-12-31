@@ -127,3 +127,45 @@ Z-up millimetres and centred on the plate.
 
 A `--format obj` file goes through Bambu Studio's colour-mapping dialog on import instead: choose a
 filament for each colour there.
+
+## Independent presets and H2D grouping
+
+For a skill-generated 3MF, list the preset for **every project index** after the model name.
+Duplicate colours are allowed. Without this list, the usual single `--material` or default
+applies to all colours. Both prepare and slice accept the same ordered list.
+
+```bash
+python3 scripts/slice.py city.3mf --printer H2D --filaments "PLA Matte" "PLA Tough+" "Generic PLA" --nozzle-map 1,2,2 --tower-xy 191 273 --print-ready --json
+python3 scripts/prepare.py city.3mf --printer H2D --filaments "PLA Matte" "PLA Tough+" "Generic PLA" --nozzle-map 1,2,2 --tower-xy 191 273 --ams-snapshot trays.json --json
+```
+
+Here the palette order is yellow, white, grey. H2D extruders 1 and 2 mean left and right.
+They are independent of G-code tool numbers and physical tray labels. Only use these tower
+coordinates when that corner is clear. Manual grouping uses a first Studio pass for the target
+machine's native settings. A fresh slice must agree with the request in the plate maps, actual
+filament groups, G-code configuration and exported files. Studio's G-code is never rewritten.
+A missing or conflicting explicit route fails the slice. JSON adds `filament_profiles` in order
+and `nozzles` keyed by 1-based project index.
+
+Prepare is offline by default. Pass `--ams` to request read-only MQTT after successful preparation,
+or use a redacted snapshot containing only the print report, for example:
+
+```json
+{"ams":{"ams":[
+  {"id":"128","side":"left","tray":[{"id":"0","tray_type":"PLA","tray_info_idx":"GFA01","tray_color":"F7D959FF"}]},
+  {"id":"0","side":"right","tray":[
+    {"id":"1","tray_type":"PLA","tray_info_idx":"GFL99","tray_color":"898989FF","remain":8},
+    {"id":"3","tray_type":"PLA","tray_info_idx":"GFA10","tray_color":"FFFFFFFF"}
+  ]}
+]}}
+```
+
+Use `side` only for known plumbing and `remaining_g` only for known net weight. Standard
+slot IDs are zero based. In this example HT-A, A4 and A2 are the respective candidates.
+A different PLA product such as Wood is not a substitute. Review `ams` messages for missing
+data, conflicting routes, duplicate matches and low stock. Percentages alone cannot prove
+there are enough grams. If the printer is unconfigured or its report omits routing, confirm
+manually. File readiness never confirms the printer is loaded or a print has started.
+
+Add `--open project` or `--open print` to prepare only when requested. A launch failure returns
+1 and reports the saved files and error. No command here submits a job.

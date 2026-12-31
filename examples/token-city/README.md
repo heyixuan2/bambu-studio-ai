@@ -75,3 +75,42 @@ kept or shown, and nothing is sent anywhere.
 `city.py` holds the shapes, `usage.py` the counting. Letters are set in Barlow Condensed Bold, which
 comes with this skill under the
 [SIL Open Font License](../../assets/fonts/BarlowCondensed-OFL.txt).
+
+## A quarter on H2D
+
+Run from the skill root with a fresh output directory. This example uses generated totals only.
+It never reads chat logs, modifies the annual scale or contacts a printer by default.
+
+```bash
+python3 examples/token-city/token_city.py --json quarter 2026-Q4 --synthetic
+```
+
+To supply totals, replace `--synthetic` with `--daily days.json`. The JSON object must have one
+key per calendar date, e.g. `"2026-10-01": {"tokens": 125, "estimated": false}`. Give an explicit
+estimate for every missing date. Each month needs an observed day. The earliest observed maximum
+gets a yellow upper body. Estimated days are labelled and excluded from that choice. Visible
+height follows the square root of the total, scaled to the quarter's largest supplied value at
+80 mm, rounded to layers with a 5.4 mm minimum. These heights use their own quarterly scale.
+
+The packer leaves 6 mm between parts by default. Increase it with `--spacing 8` to try
+a less dense layout. Overflow goes to additional plates without rescaling. Each plate runs
+through prepare. The grey boards have white inlays. All towers have a 4.8 mm
+white foot. The assembly JSON in the token-city output folder gives each date's plate, XY centre
+in mm and board position (row and column from 1 at top left, Monday first). The sixth week
+wraps to the top row. Each plate also records the layer count, white feet and yellow bodies
+checked against outer-wall extrusions. A missing layer or unexpected tool stops the export. Check the per-piece risk table and [material routing](../../references/multicolor.md)
+before opening a file. `--ams-snapshot` and `--ams` are optional and mutually exclusive.
+
+The slot defaults to 0.30 mm total clearance. Record a real test first. For example, **only if
+these are your observations**, a 0.30 mm test slot might have measured 0.23 mm wider than the peg.
+
+```bash
+python3 scripts/results.py add strip_sliced.gcode.3mf --printer H2D --printed yes --supports none --fit good --tested-gap 0.30 --measured-gap 0.23
+python3 scripts/results.py show
+python3 examples/token-city/token_city.py quarter 2026-Q4 --synthetic --use-fit 1
+```
+
+Choose the actual 1-based result number. Fit can be `tight`, `good` or `loose`. Omit unknown
+fields. Only an explicitly selected successful H2D fit marked good with a tested design gap in
+0.1–0.5 mm can replace the default. The measurement is kept as evidence, never applied as a
+second correction. Confirm that the materials, nozzle and process still match.

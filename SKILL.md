@@ -165,6 +165,11 @@ supports breaks the part, and keeps the best. `--set` passes print settings on, 
   After three rounds without success, tell the user what is in the way and offer the choices.
 - **Exit 3:** Bambu Studio or a Python package is missing; it says which.
 
+For independent presets, H2D grouping, optional read-only AMS and explicit opening, see
+[multicolor](references/multicolor.md). On a batch, check each row of the risk table and
+report unverified strength separately. For three months use [Token City](examples/token-city/README.md)
+with explicit daily totals or synthetic data. Record only observed fit and measured clearances.
+
 ### 4. Show it
 
 ```

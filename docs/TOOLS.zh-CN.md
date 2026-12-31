@@ -51,3 +51,22 @@ python3 scripts/monitor.py --wait-start 30 --interval 300
 |---|---|---|
 | 设置、密钥、打印记录 | `~/.bambu-studio-ai/` | `BAMBU_STUDIO_AI_HOME` |
 | 监控日志 | 当前目录下的 `./bambu-output/` | `BAMBU_OUTPUT_DIR` |
+
+### 多耗材与合盘
+
+对本 Skill 生成的多色 3MF，按工程索引给出完整预设列表。同色也可选不同材料。H2D 的
+`--nozzle-map 1,2,2` 表示左、右、右。物理槽位另行核对。示例假定模型已给擦料塔预留空间。
+
+```bash
+python3 scripts/prepare.py city.3mf --printer H2D --filaments "PLA Matte" "PLA Tough+" "Generic PLA" --nozzle-map 1,2,2 --tower-xy 191 273 --ams-snapshot trays.json --json
+python3 examples/token-city/token_city.py --json quarter 2026-Q4 --synthetic
+```
+
+默认离线。只有明确加 `--ams` 才通过只读 MQTT 获取状态。缺少余量克数时要称重，百分比
+不足以判断。按需加 `--open project` 或 `--open print` 在准备成功后打开工程或打印文件，
+打印由使用者启动。详见[耗材与快照格式](../references/multicolor.md)。
+
+季度命令默认预留 6 mm 件间距，超容时逐盘准备。查看装配 JSON 的日期、行列、估值标记和
+每盘风险表。支撑拆除、受力与真实插接不能从合盘几何检查推出。打印后用 `results.py add`
+记录松紧，实测值和试片标称值分开填写。下次要明确加 `--use-fit` 选择成功记录，
+见[季度示例](../examples/token-city/README.md)。

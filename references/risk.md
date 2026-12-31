@@ -102,3 +102,21 @@ python3 scripts/results.py show
 
 They stay on this computer, in `~/.bambu-studio-ai/prints.json`. `show` gives the share of prints that
 worked the first time and lists predictions that were wrong.
+
+## Multi-piece plates
+
+Prepare checks connected solids after combining touching filament volumes. It accepts a
+multi-piece plate only from a trial without supports. If supports are needed, prepare the
+pieces separately. The HTML table and JSON `risk.parts` show actual XY bounds, sampled
+walls, small footprints and tall, slender pieces. `checked` and `expected` describe geometry
+coverage. `strength_verified: false` means that individual loads and joints are unverified.
+Inspect the warnings even on exit 0.
+
+For reusable upright packing see `bambu_studio_ai.prepare.batch.pack` and the
+[quarter example](../examples/token-city/README.md). Supply unique Piece names, fixed XYZ
+sizes in mm, a rectangular bed inside the common tool reach, a positive separation and an
+optional reserved tower rectangle. The packer returns centred plates and never resizes pieces.
+Run prepare for each plate with `--layout plan.json`. Its JSON has `gap` in mm, `tower` (boolean)
+and `parts`, one entry per physical item with `name,width,depth,height,x,y`. XY is the lower
+left in printer coordinates. Pair this with a card containing the expected body count and
+size. Prepare checks the actual exported solids and Studio's tower bounds against this plan.
