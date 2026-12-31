@@ -17,6 +17,7 @@ from bambu_studio_ai.cad._backend import from_solid
 from bambu_studio_ai.color.bambu_3mf import ProjectPart, write_project
 from bambu_studio_ai.mesh.threemf import read_parts
 from bambu_studio_ai.prepare.batch import Piece, pack, reach
+from bambu_studio_ai.prepare.preview import plate_data, write_page
 
 PALETTE = {
     "yellow": ("#F7D959", "Bambu PLA Matte", "1"),
@@ -172,12 +173,34 @@ def generate(args, folder: Path, run, say) -> dict:
             dict(project=str(project), pieces=len(plate), volumes=len(parts), paths=coverage, result=result)
         )
         say(f"Plate {number}: {len(plate)} pieces, {coverage['layers']} layers. See {result['risk']['page']}")
-        say(f"➡️ Use this file: {result['print_ready_file']}")
+    preview = assembly_preview(summary, folder)
+    summary["preview_file"] = str(preview.resolve())
+    say(f"Preview before opening Studio: {preview.resolve()}")
     manifest = folder / f"{args.period}-assembly.json"
     summary["output_file"] = str(manifest)
     manifest.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     say(f"{len(pieces)} pieces. Assembly (estimated days marked): {manifest}")
     return summary
+
+
+def assembly_preview(summary: dict, folder: Path) -> Path:
+    """Add verified assembly locations to the local preview without including totals."""
+    views = []
+    for plate in summary["plates"]:
+        result = plate["result"]
+        view = plate_data(Path(plate["project"]), result["risk"])
+        for item in view["parts"]:
+            day = summary["days"].get(item["name"])
+            if day:
+                item["assembly"] = {k: day[k] for k in ("row", "column", "peak", "estimated")}
+                item["assembly"]["foot"] = city.FOOT
+        views.append(view)
+    if len(views) == 1:
+        preview = Path(summary["plates"][0]["result"]["preview_file"])
+    else:
+        preview = folder / f"{summary['period']}_risk.html"
+    write_page(preview, views)
+    return preview
 
 
 def check_paths(project: Path, days: dict, number: int, palette: list[str]) -> dict:

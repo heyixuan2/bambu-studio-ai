@@ -219,6 +219,17 @@ def test_real_h2d_quarter(capsys):
     assert plate["pieces"] == 95 and plate["volumes"] == 101
     assert plate["paths"] == {"layers": 424, "white_feet": 92, "yellow_bodies": 3}
     actual = plate["result"]
+    assert result["preview_file"] == actual["preview_file"]
+    page = Path(result["preview_file"]).read_text(encoding="utf-8")
+    assert "/Users/" not in page and "https:" not in page
+    data = json.loads(page.split("const DATA = ")[1].split(";\n")[0])
+    view, = data["plates"]
+    assert len(view["parts"]) == 95 and len(view["sections"]) == 101
+    sockets = [part["assembly"] for part in view["parts"] if "assembly" in part]
+    assert len(sockets) == 92 and sum(d["peak"] for d in sockets) == 3
+    assert all(d["foot"] == 4.8 and "tokens" not in d for d in sockets)
+    assert [m["id"] for m in view["materials"]] == ["GFA01", "GFA10", "GFL99"]
+    assert [m["side"] for m in view["materials"]] == ["左", "右", "右"]
     assert actual["nozzles"] == {"1": "left", "2": "right", "3": "right"}
     assert actual["risk"]["checked"] == 95 and actual["risk"]["tower_gap_mm"] >= 6
     assert not actual["risk"]["strength_verified"]

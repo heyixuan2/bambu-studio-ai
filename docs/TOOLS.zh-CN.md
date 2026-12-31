@@ -4,6 +4,26 @@
 
 这个 Skill 是一组普通的 Python 工具，加上一份 [SKILL.md](../SKILL.md)，告诉 AI 什么时候用哪个、什么时候该停下来问你。
 
+## 首次使用先发现本机能力
+
+将 `SKILL` 设为这份 Skill 的根目录。在任意工作目录执行
+
+```bash
+"$SKILL/.venv/bin/python" "$SKILL/scripts/doctor.py" --json
+```
+
+Windows 用 `.venv\Scripts\python.exe`。去掉 `--json` 查看中文指引。先读 `capabilities`、`fixes` 和 `commands`。
+探测检查本地文件和预设，不运行 Studio、不连接设备。AMS 只报告可能的配置来源，不读取密钥或确认料槽。
+版本缺少可信元数据时留空。选择已确认的机型，用实际模型路径替换示例参数，再执行返回的 prepare 命令。
+
+**先看预览**。将 JSON 的 `preview_file` 交给用户在本地浏览器中查看。单件可切换模型、支撑和可用的按压分析，
+标记为有限元估算的值只供比较。多件可按日期或编号检索、旋转、缩放和点选，查看喷嘴和材料、时间、克数、擦料塔净距及几何提示。
+橙色代表需复核的零件。高宽比和小底面标记提示检查附着，不能据此推断应力。批量暂不验证逐件承重或插接强度。
+同时展示 JSON 的 `warnings` 和可选的 `ams`，无 AMS 信息时请用户核对料槽。
+
+用户决定打开后，用 doctor 给出的 `bambu.py open` 命令，传实际的 `project_file` 修改工程，或传
+`print_ready_file` 在 Studio 中检查已切片文件。无需 Computer Use。打开不会启动打印，最后由用户本人操作。
+
 | 能力 | 工具 | 说明 |
 |---|---|---|
 | 模型搜索 | `search.py` | MakerWorld 与 Printables 并行搜索，带下载量、点赞数和许可协议 |

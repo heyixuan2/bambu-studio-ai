@@ -107,7 +107,10 @@ worked the first time and lists predictions that were wrong.
 
 Prepare checks connected solids after combining touching filament volumes. It accepts a
 multi-piece plate only from a trial without supports. If supports are needed, prepare the
-pieces separately. The HTML table and JSON `risk.parts` show actual XY bounds, sampled
+pieces separately. The self-contained `preview_file` shows the actual plate meshes and XY centres.
+The model view uses project colours. The risk view flags whole pieces, with adhesion
+markers at the base of slender or small objects. It cannot locate local stresses.
+JSON `risk.parts` gives XY bounds, sampled
 walls, small footprints and tall, slender pieces. `checked` and `expected` describe geometry
 coverage. `strength_verified: false` means that individual loads and joints are unverified.
 Inspect the warnings even on exit 0.

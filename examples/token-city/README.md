@@ -85,6 +85,13 @@ It never reads chat logs, modifies the annual scale or contacts a printer by def
 python3 examples/token-city/token_city.py --json quarter 2026-Q4 --synthetic
 ```
 
+Open the returned `preview_file` in a browser first. Each plate shares one canvas across
+all its pieces. When the job spans plates the top-level page embeds them together with
+plate navigation. Rotate by dragging, zoom with the wheel, or select a date to isolate
+its geometry. Orange highlights flag geometry for review, including slender towers.
+Use the assembly manifest for estimated days and socket locations. Review the warnings
+and ask before opening either Studio file. Only the operator starts the print.
+
 To supply totals, replace `--synthetic` with `--daily days.json`. The JSON object must have one
 key per calendar date, e.g. `"2026-10-01": {"tokens": 125, "estimated": false}`. Give an explicit
 estimate for every missing date. Each month needs an observed day. The earliest observed maximum
@@ -98,7 +105,7 @@ through prepare. The grey boards have white inlays. All towers have a 4.8 mm
 white foot. The assembly JSON in the token-city output folder gives each date's plate, XY centre
 in mm and board position (row and column from 1 at top left, Monday first). The sixth week
 wraps to the top row. Each plate also records the layer count, white feet and yellow bodies
-checked against outer-wall extrusions. A missing layer or unexpected tool stops the export. Check the per-piece risk table and [material routing](../../references/multicolor.md)
+checked against outer-wall extrusions. A missing layer or unexpected tool stops the export. Check the per-piece preview and [material routing](../../references/multicolor.md)
 before opening a file. `--ams-snapshot` and `--ams` are optional and mutually exclusive.
 
 The slot defaults to 0.30 mm total clearance. Record a real test first. For example, **only if
