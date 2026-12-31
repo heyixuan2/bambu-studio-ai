@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import cast
 
 from bambu_studio_ai.mesh import save_mesh
+from bambu_studio_ai.prepare.brim import brim_settings
 from bambu_studio_ai.prepare.poses import Pose
 from bambu_studio_ai.slicing import Estimate, PrintReadyError, SliceError, SliceJob, run_slice
 from bambu_studio_ai.strength.toolpaths import ToolpathError, read_supports
@@ -63,6 +64,7 @@ def slice_trials(
         if not (len(poses) == 1 and pose.as_modelled):
             model = folder / f"pose{number}.stl"
             save_mesh(pose.mesh, model)
+        brim = {} if "brim_type" in template.settings else brim_settings(pose.mesh)
         for kind in _kinds(template.settings):
             settings = {"enable_support": "1", "support_type": SUPPORT_TYPES[kind]}
             name = f"pose{number}_{kind}"
@@ -71,7 +73,7 @@ def slice_trials(
                 model=model,
                 output=folder / f"{name}_sliced.3mf",
                 print_ready=folder / f"{name}_sliced.gcode.3mf",
-                settings=settings | dict(template.settings),
+                settings=settings | brim | dict(template.settings),
             )
             jobs.append((pose, kind, job))
     with ThreadPoolExecutor(_AT_ONCE) as pool:

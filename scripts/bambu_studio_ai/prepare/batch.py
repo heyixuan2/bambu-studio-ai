@@ -21,6 +21,7 @@ from ..mesh.topology import body_labels
 from ..slicing.materials import MODEL, parse_xml
 from ..slicing.multicolor import points_mm, project_colours
 from ..slicing.profiles import Profile, strings
+from .brim import footprint, is_slender, without_brim
 from .preview import plate_data, write_page
 from .trials import Trial
 
@@ -266,6 +267,15 @@ def audit(
         if row["wall"] in ("fail", "skipped"):
             raise ValueError(f"{name} at {box}: {row['risks']}")
         rows.append(dict(name=name, box=box, **row))
+    slender = {
+        row["name"]: footprint(part)
+        for row, part in zip(rows, parts, strict=True)
+        if is_slender(*row["size_mm"])
+    }
+    loose = without_brim(project, slender) if slender else []
+    for row in rows:
+        if row["name"] in loose:
+            row["risks"].append("no brim; may come loose while printing")
     return {
         "parts": rows,
         "checked": len(rows),
@@ -274,6 +284,7 @@ def audit(
         "reach": bed,
         "towers": towers,
         "tower_gap_mm": min((clearance(box, t) for box in boxes for t in towers), default=None),
+        "without_brim": loose,
         "strength_verified": False,
         "reason": "Individual load and joint strength unverified: single-body solver.",
     }

@@ -232,6 +232,7 @@ def test_real_h2d_quarter(capsys):
     assert [m["id"] for m in view["materials"]] == ["GFA01", "GFA10", "GFL99"]
     assert [m["side"] for m in view["materials"]] == ["左", "右", "右"]
     assert actual["nozzles"] == {"1": "left", "2": "right", "3": "right"}
+    assert actual["risk"]["without_brim"] == []
     assert actual["risk"]["checked"] == 95 and actual["risk"]["tower_gap_mm"] >= 6
     assert not actual["risk"]["strength_verified"]
     assert actual["chosen"]["filament_g"] > 0 and actual["chosen"]["print_time_s"] > 0

@@ -29,7 +29,7 @@ preset with a 0.4 mm nozzle; other presets differ. Switches take `1` or `0`.
 | `support_on_build_plate_only` | On build plate only | `1`, `0` | 0 |
 | `support_top_z_distance` | Top Z distance | mm; larger is easier to remove, rougher underneath | 0.2 |
 | `support_interface_top_layers` | Top interface layers | count | 2 |
-| `brim_type` | Brim type | `auto_brim`, `outer_only`, `inner_only`, `outer_and_inner`, `no_brim` | `auto_brim` |
+| `brim_type` | Brim type | `auto_brim`, `outer_only`, `inner_only`, `outer_and_inner`, `no_brim` | `auto_brim`; `prepare.py` uses `outer_only` for slender pieces |
 | `brim_width` | Brim width (not for `auto_brim`) | mm | 5 |
 | `seam_position` | Seam position | `nearest`, `aligned`, `back`, `random` | `aligned` |
 | `wall_generator` | Wall generator | `classic`, `arachne` (thin or tapering walls) | `classic` |

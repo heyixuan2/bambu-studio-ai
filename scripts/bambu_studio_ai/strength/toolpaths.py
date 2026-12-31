@@ -74,6 +74,8 @@ class _Reader:
     width: float = 0.0
     height: float = 0.0
     in_support: bool = False
+    feature: str = "Support"
+    """Start of the line types to collect."""
     extruded: float = 0.0
     chain: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
     rows: list[FloatArray] = field(default_factory=list[FloatArray])
@@ -95,7 +97,7 @@ class _Reader:
         name = name.strip()
         if name == "FEATURE":
             self.finish_chain()
-            self.in_support = value.strip().startswith("Support")
+            self.in_support = value.strip().startswith(self.feature)
         elif name in ("Z_HEIGHT", "LAYER_HEIGHT", "LINE_WIDTH"):
             self.finish_chain()
             attribute = {"Z_HEIGHT": "z", "LAYER_HEIGHT": "height", "LINE_WIDTH": "width"}[name]
@@ -159,6 +161,38 @@ def parse_supports(lines: Iterable[str]) -> SupportPaths:
         ends=np.concatenate(reader.ends),
         extruded_mm3=reader.extruded,
     )
+
+
+def read_brim(path: Path) -> FloatArray:
+    """``(n, 2)`` points at most 1 mm apart along the brim of a sliced 3MF; empty without one.
+
+    Only the first layer is read, because a brim has no other.
+    """
+    reader = _Reader(feature="Brim")
+    layers = 0
+    with zipfile.ZipFile(path) as archive:
+        plates = [name for name in archive.namelist() if _PLATE.fullmatch(name)]
+        if len(plates) != 1:
+            raise ToolpathError(f"{path.name} needs exactly one sliced plate")
+        with archive.open(plates[0]) as lines:
+            for raw in lines:
+                line = raw.decode("utf-8", errors="replace").rstrip()
+                if line.startswith("; Z_HEIGHT:"):
+                    layers += 1
+                    if layers > 1:
+                        break
+                if line.startswith(";"):
+                    reader.comment(line)
+                elif line.startswith(_MOVES):
+                    reader.move(line)
+    reader.finish_chain()
+    points: list[FloatArray] = [np.zeros((0, 2))]
+    for row in reader.rows:
+        for start, end in zip(row[:-1, :2], row[1:, :2], strict=True):
+            steps = max(1, math.ceil(math.dist(start, end)))
+            along = np.linspace(0.0, 1.0, steps + 1)[:, None]
+            points.append(start + (end - start) * along)
+    return np.concatenate(points)
 
 
 def _arc(

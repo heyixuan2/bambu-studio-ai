@@ -17,6 +17,7 @@ from bambu_studio_ai.cad._backend import from_solid
 from bambu_studio_ai.color.bambu_3mf import ProjectPart, write_project
 from bambu_studio_ai.mesh.threemf import read_parts
 from bambu_studio_ai.prepare.batch import Piece, pack, reach
+from bambu_studio_ai.prepare.brim import BRIM, without_brim
 from bambu_studio_ai.prepare.preview import plate_data, write_page
 
 PALETTE = {
@@ -155,6 +156,7 @@ def generate(args, folder: Path, run, say) -> dict:
             "Textured PEI Plate",
             "--set",
             "support_type=tree(auto)",
+            *[word for name, value in BRIM.items() for word in ("--set", f"{name}={value}")],
             "--filaments",
             *[PALETTE[c][1] for c in palette],
             "--nozzle-map",
@@ -169,6 +171,7 @@ def generate(args, folder: Path, run, say) -> dict:
         project = Path(result.get("project_file", folder / f"{stem.name}_sliced.3mf"))
         check_volumes(project, parts)
         coverage = check_paths(project, days, number, palette)
+        check_brims(project, days, number)
         summary["plates"].append(
             dict(project=str(project), pieces=len(plate), volumes=len(parts), paths=coverage, result=result)
         )
@@ -204,6 +207,19 @@ def assembly_preview(summary: dict, folder: Path) -> Path:
         preview = folder / f"{summary['period']}_risk.html"
     write_page(preview, views)
     return preview
+
+
+def check_brims(project: Path, days: dict, number: int) -> None:
+    """Refuse a plate on which any tower, tall or short, has no brim around its foot."""
+    half = city.TOWER / 2 - 0.6  # the foot's lower edge is chamfered
+    feet = {}
+    for key, d in days.items():
+        if d.get("plate") == number:
+            x, y = d["xy_mm"]
+            feet[key] = (x - half, y - half, x + half, y + half)
+    loose = without_brim(project, feet)
+    if loose:
+        raise ValueError(f"No brim around {len(loose)} towers, e.g. {loose[0]}")
 
 
 def check_paths(project: Path, days: dict, number: int, palette: list[str]) -> dict:

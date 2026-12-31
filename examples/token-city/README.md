@@ -99,6 +99,10 @@ gets a yellow upper body. Estimated days are labelled and excluded from that cho
 height follows the square root of the total, scaled to the quarter's largest supplied value at
 80 mm, rounded to layers with a 5.4 mm minimum. These heights use their own quarterly scale.
 
+Every tower gets a 5 mm brim, and the export stops if one is missing from the first layer. A plate
+sliced without them failed in print. At 6 mm spacing neighbouring brims touch: cut them apart and
+trim each foot, otherwise it won't go into its slot.
+
 The packer leaves 6 mm between parts by default. Increase it with `--spacing 8` to try
 a less dense layout. Overflow goes to additional plates without rescaling. Each plate runs
 through prepare. The grey boards have white inlays. All towers have a 4.8 mm

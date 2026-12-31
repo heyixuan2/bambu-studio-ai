@@ -115,6 +115,12 @@ walls, small footprints and tall, slender pieces. `checked` and `expected` descr
 coverage. `strength_verified: false` means that individual loads and joints are unverified.
 Inspect the warnings even on exit 0.
 
+A piece more than three times as high as its narrower side can come loose, and one loose piece can
+ruin the whole plate. If the model has one, prepare slices with `brim_type=outer_only` and a 5 mm
+brim, unless you set `brim_type` yourself. Bambu Studio's `auto_brim` isn't enough: on a real plate
+of 92 towers in one object it added no brim to any of them. `risk.without_brim` lists
+slender pieces whose brim is missing from the first layer of the G-code. Fix those before printing.
+
 For reusable upright packing see `bambu_studio_ai.prepare.batch.pack` and the
 [quarter example](../examples/token-city/README.md). Supply unique Piece names, fixed XYZ
 sizes in mm, a rectangular bed inside the common tool reach, a positive separation and an
