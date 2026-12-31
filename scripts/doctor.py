@@ -23,13 +23,11 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bambu_studio_ai.slicing import (
-    PrintRequest,
+    PRINTER_FAMILIES,
     ProfileError,
     ProfileLibrary,
-    ResolveError,
     find_cli,
     find_profiles_dir,
-    resolve_profiles,
 )
 
 from common import (
@@ -141,12 +139,17 @@ def probe():
             profiles.update(
                 version=library.version, counts={k: len(library.names(k)) for k in ("machine", "filament", "process")}
             )
-            for key in ("H2D", "A1", "P1S", "X1C", "A1 Mini"):
+            for key, family in PRINTER_FAMILIES.items():
                 try:
-                    resolve_profiles(library, PrintRequest(printer=key))
+                    machine = library.flatten("machine", f"{family} 0.4 nozzle")
+                    library.flatten("process", machine["default_print_profile"])
+                    library.flatten("filament", machine["default_filament_profile"][0])
                     machines.append(key)
-                except (ProfileError, ResolveError):
+                except (ProfileError, KeyError, IndexError, TypeError):
                     continue
+            profiles["default_04_models"] = machines
+            if "H2D" in machines:
+                machines.insert(0, machines.pop(machines.index("H2D")))
             profiles["usable"] = bool(machines)
         except (OSError, ValueError, ProfileError):
             profiles["error"] = "Invalid Studio preset bundle"
