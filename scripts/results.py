@@ -74,6 +74,9 @@ def build_parser():
     add.add_argument("--printer", help="printer model, if prepare.py didn't make the file")
     add.add_argument("--material", help="filament, if prepare.py didn't make the file")
     add.add_argument("--notes", default="", help="anything else worth knowing")
+    add.add_argument("--fit",choices=("tight","good","loose"))
+    add.add_argument("--measured-gap", type=float, help="measured total clearance, mm")
+    add.add_argument("--tested-gap", type=float, help="nominal total clearance of tested slot, mm")
     show = sub.add_parser("show", help="success rate and the prints so far")
     for command in (add, show):
         command.add_argument("--json", action="store_true", help="one JSON result on stdout")
@@ -95,6 +98,14 @@ def add_result(args):
         "predicted": prediction.get("verdict"),
         "support_type": prediction.get("supports"),
     }
+    if args.fit:
+        entry["fit"]=args.fit
+    for field in ("measured_gap","tested_gap"):
+        value=getattr(args,field)
+        if value is not None:
+            if not 0 <= value <= 5:
+                raise ValueError("Expected total clearance in mm (0 to 5)")
+            entry[field+"_mm"]=value
     prints.append(entry)
     write_private_json(str(_file("prints.json")), prints)
     if args.json:
@@ -102,6 +113,19 @@ def add_result(args):
     else:
         print(f"✅ Saved. {rate(prints)}")
     return EXIT_OK
+
+
+def calibrated_gap(number, printer):
+    """Reuse only a successful nominal fit on the same machine, explicitly selected."""
+    prints = _read("prints.json", [])
+    if not 1 <= number <= len(prints):
+        raise ValueError("Unknown print number")
+    entry=prints[number-1]
+    gap=entry.get("tested_gap_mm")
+    if (entry.get("printer")!=printer or not entry.get("printed") or entry.get("fit")!="good"
+            or gap is None or not 0.1 <= gap <= 0.5):
+        raise ValueError("Select a successful good fit for this printer with tested gap 0.1–0.5 mm")
+    return gap
 
 
 def good(entry):
@@ -129,10 +153,10 @@ def show_results(args):
                           "wrong_predictions": len(surprises(prints))}, ensure_ascii=False))
         return EXIT_OK
     print(rate(prints))
-    for entry in prints:
+    for number, entry in enumerate(prints,1):
         details = [entry["printer"], entry["material"], f"supports: {entry['supports']}",
-                   entry["broke"] and f"broke: {entry['broke']}", entry["notes"]]
-        print(f"  {'✅' if good(entry) else '❌'} {entry['date']} {entry['file']}: "
+                   entry["broke"] and f"broke: {entry['broke']}", entry["notes"], entry.get("fit"), *[f"{key}: {entry[key]}" for key in ("measured_gap_mm","tested_gap_mm") if key in entry]]
+        print(f"  #{number} {'✅' if good(entry) else '❌'} {entry['date']} {entry['file']}: "
               + ", ".join(detail for detail in details if detail))
     wrong = surprises(prints)
     if wrong:

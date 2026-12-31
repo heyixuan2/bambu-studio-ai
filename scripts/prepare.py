@@ -78,6 +78,10 @@ def build_parser():
     p.add_argument("--timeout", type=positive_number, default=300, metavar="SECONDS",
                    help="time allowed for each slice (default 300)")
     p.add_argument("--json", action="store_true", help="one JSON result on stdout")
+    ams=p.add_mutually_exclusive_group()
+    ams.add_argument("--ams", action="store_true", help="check loaded trays via read-only MQTT")
+    ams.add_argument("--ams-snapshot", type=Path, help="offline redacted print report JSON")
+    p.add_argument("--open", choices=("project","print"), help="launch Studio after success only")
     materials.options(p)
     return p
 
@@ -127,9 +131,50 @@ def main(argv=None):
         return fail(str(e), EXIT_CONFIG, "bad_input")
     except (MeshLoadError, ProfileError, SolverError, ToolpathError, OSError, zipfile.BadZipFile) as e:
         return fail(str(e), EXIT_FAILED)
+    status = handoff(args, result, say)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
+    return status
+
+
+def handoff(args, result, say):
+    """Only called after a successful prepare. Never start a print."""
+    import bambu
+    if args.ams or args.ams_snapshot or args.filaments:
+        result["ams"] = inventory_check(args, Path(result["project_file"]))
+        for note in result["ams"]:
+            say(note)
+    if args.open:
+        path = result["project_file" if args.open=="project" else "print_ready_file"]
+        ok, message = bambu.open_in_bambu_studio(path)
+        result["opened"] = path if ok else None
+        say(message)
+        if not ok:
+            result["error"]={"type":"open_failed","message":message}
+            return EXIT_FAILED
     return EXIT_OK
+
+
+def inventory_check(args, project):
+    import bambu
+    from common import load_config
+    from bambu_studio_ai.printer.inventory import compare, demands
+    import xml.etree.ElementTree as ET
+    hint="Check AMS manually or supply --ams-snapshot (redacted print JSON)."
+    try:
+        if args.ams_snapshot:
+            report=json.loads(args.ams_snapshot.read_text(encoding="utf-8"))
+        elif args.ams:
+            settings=bambu.printer_settings(load_config())
+            if settings.missing():
+                return ["Printer not configured; see configure.py show. "+hint]
+            report=bambu.read_report(settings)
+        else:
+            return ["Offline. Use --ams for read-only status. "+hint]
+        return compare(report.get("print",report),demands(project))
+    except (bambu.PrinterConnectionError, ImportError, OSError, ValueError, TypeError, KeyError,
+            OverflowError, AttributeError, ET.ParseError, zipfile.BadZipFile):
+        return ["AMS unavailable or incomplete. "+hint]
 
 
 def slice_template(args, card, printer, library):
