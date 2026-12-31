@@ -121,11 +121,8 @@ async function load() {
   scene = {mesh, corners: points.length / 3, lines, beads};
 }
 
-let waiting = false;
 function draw() {
-  if (waiting) return;
-  waiting = true;
-  requestAnimationFrame(() => { waiting = false; if (scene) paint(); });
+  if (scene) paint();
 }
 function paint() {
   const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -194,13 +191,15 @@ function show() {
   const card = $("#card"), title = document.createElement("h1");
   title.textContent = DATA.name;
   if (mode === "model") {
-    card.textContent = "单色几何视图 · 拖动旋转，滚轮缩放。切换视图查看风险。";
+    card.textContent = say("Drag to rotate and scroll to zoom. Switch views to inspect risks.", "单色几何视图 · 拖动旋转，滚轮缩放。切换视图查看风险。");
   } else if (mode === "weak") {
     $("#pin").textContent = say(`Breaks first: about ${force(DATA.push.n)}`, `最先断：按约 ${force(DATA.push.n)}`);
-    card.innerHTML = `<p>${say(`The force of a fingertip that breaks each place. The weakest takes about ${force(DATA.push.n)}.`, `用指尖去按，每个位置多大力会断。最弱处约 ${force(DATA.push.n)}。`)}</p>`
+    card.innerHTML = `<p>${say(`The force of a fingertip that breaks each place. The weakest takes about ${force(DATA.push.n)}.`, `估算指尖按压的断裂力。最弱处约 ${force(DATA.push.n)}。`)}</p>`
       + key([["#d62728", say("a touch breaks it", "轻碰就断")], ["#ff7f0e", say("fragile", "小心")], ["#fad650", say("fair", "一般")], ["#b0becd", say("sturdy", "结实")]]);
+  } else if (!DATA.parts.length) {
+    card.textContent = verdict();
   } else {
-    if (DATA.parts.length) $("#pin").textContent = say(`Breaks here: about ${force(DATA.parts[0].force)}`, `拆这里会断：约 ${force(DATA.parts[0].force)}`);
+    $("#pin").textContent = say(`Breaks here: about ${force(DATA.parts[0].force)}`, `拆这里会断：约 ${force(DATA.parts[0].force)}`);
     card.innerHTML = `<p id="verdict">${verdict()}</p><label>${say("How hard the supports stick", "支撑粘得有多牢")}: <b id="amount"></b><input id="bond" type="range" min="-1.7" max="1" step=".02" value="${Math.log10(bond)}"></label>`
       + key([["#ff332b", say("breaks the part", "拆它零件会断")], ["#ff9926", say("close", "很险")], ["#4f9cff", say("comes off", "能拆")]]);
     const slider = $("#bond"), amount = () => {
@@ -220,12 +219,12 @@ function show() {
     card.prepend(info);
   }
   card.prepend(title);
-  const point = mode==="weak"?DATA.push.at:mode==="supports"&&DATA.parts[0]?.pulled<bond?DATA.parts[0].breaks:null;
+  const point = mode==="weak"?DATA.push.at:mode==="supports"?DATA.parts[0]?.breaks:null;
   if (point) $("#pin").textContent += " · XYZ "+point.map(x=>x.toFixed(1)).join(" / ")+" mm";
   const note = document.createElement("p");
   note.className = "fine";
   note.textContent = say(`Finite-element estimate for solid ${DATA.filament}${DATA.measured ? "" : " (stand-in for your filament)"}: compare designs with it, don't rate a load. `, `有限元估算，按实心 ${DATA.filament}${DATA.measured ? "" : "（代替你的耗材）"}：用来比较设计，不是承重数据。`)
-    + (mode === "weak" ? "" : DATA.bond.calibrated ? say("The bond comes from your own test print.", "粘接强度来自你自己的测试件。") : say("How hard supports stick is assumed until you print the test piece.", "支撑粘接强度是假设值，打印测试件后才准。"));
+    + (mode !== "supports" || !DATA.parts.length ? "" : DATA.bond.calibrated ? say("The bond comes from your own test print.", "粘接强度来自你自己的测试件。") : say("How hard supports stick is assumed until you print the test piece.", "支撑粘接强度是假设值，打印测试件后才准。"));
   card.append(note);
   document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
   draw();
