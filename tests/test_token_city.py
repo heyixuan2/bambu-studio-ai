@@ -191,3 +191,18 @@ def test_real_files_come_out(logs, capsys, command):
     code, result, _ = run(capsys, *command)
     assert code == 0 and result["ready"] and Path(result["print_ready_file"]).stat().st_size > 10_000
     assert len(result["chosen"]["filaments"]) == (2 if command[0] == "board" else 0)
+
+
+def test_quarter_excludes_estimated_record_and_keeps_white_foot():
+    import quarter
+    from bambu_studio_ai.prepare.batch import Piece
+
+    days = quarter.schedule("2026-Q4", None)
+    assert len(days) == 92 and days["2026-12-31"]["estimated"]
+    assert not days["2026-12-31"]["peak"]
+    peaks = [k for k,d in days.items() if d["peak"]]
+    assert [key[:7] for key in peaks] == ["2026-10", "2026-11", "2026-12"]
+    for key in peaks:
+        volumes = quarter.solids(Piece(key, 12, 12, 80), days, .3)
+        assert volumes["yellow"].bounding_box()[2] == pytest.approx(4.8)
+        assert volumes["white"].bounding_box()[5] == pytest.approx(4.8)

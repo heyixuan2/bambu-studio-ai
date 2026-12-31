@@ -84,6 +84,15 @@ def build_parser():
     t.add_argument("day", nargs="?", default="today", help="today (default), yesterday or 2027-01-15")
     n = commands.add_parser("tokens", help="show the numbers, print nothing")
     n.add_argument("--days", type=int, default=7, help="how many days back (default 7)")
+    q = commands.add_parser("quarter", help="prepare three boards and every daily tower on H2D")
+    q.add_argument("period",help="YYYY-Q1 through YYYY-Q4")
+    source=q.add_mutually_exclusive_group(required=True)
+    source.add_argument("--synthetic",action="store_true")
+    source.add_argument("--daily",type=Path,help="explicit daily totals and estimate flags")
+    q.add_argument("--use-fit",type=int,help="1-based print number from results.py show")
+    ams=q.add_mutually_exclusive_group()
+    ams.add_argument("--ams",action="store_true")
+    ams.add_argument("--ams-snapshot",type=Path)
     commands.add_parser("strip", help="test piece: which slot width fits your printer")
     return p
 
@@ -267,6 +276,14 @@ def cmd_tower(args, settings, say):
     result = make(f"tower-{day}", ".stl", [f"result = city.tower({height})"], card, args, settings, say)
     return result | {"day": f"{day}", "complete": day < date.today(), "tokens": found, "counted": tokens,
                      "count": scale["count"], "height_mm": height, "scale": scale}
+
+
+def cmd_quarter(args, settings, say):
+    import quarter
+    try:
+        return quarter.generate(args,Path(output_dir("token-city")),run,say)
+    except ValueError as e:
+        raise CityError(str(e), EXIT_FAILED) from e
 
 
 def cmd_strip(args, settings, say):

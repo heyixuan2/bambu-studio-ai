@@ -1,0 +1,174 @@
+"""Prepare a complete quarter from explicit daily totals, without reading local tool histories."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import asdict
+from pathlib import Path
+
+import city
+import numpy as np
+from bambu_studio_ai.cad._backend import from_solid
+from bambu_studio_ai.color.bambu_3mf import ProjectPart, write_project
+from bambu_studio_ai.mesh.threemf import read_parts
+from bambu_studio_ai.prepare.batch import Piece, pack, reach
+
+PALETTE = {
+    "yellow": ("#F7D959", "Bambu PLA Matte", "1"),
+    "white": ("#FFFFFF", "Bambu PLA Tough+", "2"),
+    "grey": ("#898989", "Generic PLA", "2"),
+}
+GAP = 6.0
+
+
+def schedule(period: str, source: Path | None) -> dict:
+    """Exclude estimated days from peak selection, breaking ties by earliest date."""
+    if not re.fullmatch(r"[0-9]{4}-Q[1-4]", period):
+        raise ValueError("Expected YYYY-Q1 through YYYY-Q4")
+    year = int(period[:4])
+    first = 3 * int(period[-1]) - 2
+    days = {}
+    for month in range(first, first + 3):
+        places, _ = city.cells(year, month)
+        for day, (row, col) in places.items():
+            key = f"{year:04}-{month:02}-{day:02}"
+            days[key] = dict(row=row + 1, column=col + 1, tokens=100 + (day * 37 + month * 11) % 900, estimated=False)
+    if source:
+        records = json.loads(source.read_text(encoding="utf-8"))
+        if not isinstance(records, dict) or set(records) != set(days):
+            raise ValueError("Provide exactly one record per day of the quarter")
+        for key, record in records.items():
+            if (
+                not isinstance(record, dict)
+                or type(record.get("tokens")) is not int
+                or not 0 <= record["tokens"] <= 10**18
+                or type(record.get("estimated")) is not bool
+            ):
+                raise ValueError(f"Invalid tokens or estimated flag for {key}")
+            days[key].update(tokens=record["tokens"], estimated=record["estimated"])
+    else:
+        days[key].update(estimated=True, tokens=1000)
+    peaks = set()
+    for month in range(first, first + 3):
+        eligible = [key for key, d in days.items() if int(key[5:7]) == month and not d["estimated"]]
+        if not eligible:
+            raise ValueError("A month has no observed peak")
+        peaks.add(max(eligible, key=lambda key: days[key]["tokens"]))
+    maximum = max(1, max(d["tokens"] for d in days.values()))
+    for key, d in days.items():
+        d.update(peak=key in peaks, height_mm=max(5.4, round(400 * math.sqrt(d["tokens"] / maximum)) * 0.2))
+    return days
+
+
+def solids(piece: Piece, days: dict, gap: float):
+    """Produce one or two coloured volumes belonging to one physical piece."""
+    if piece.name in days:
+        day = days[piece.name]
+        block = city.tower(day["height_mm"])
+        if day["peak"]:
+            top, foot = block.split_by_plane([0, 0, 1], city.FOOT)
+            return {"yellow": top, "white": foot}
+        return {"white": block}
+    body, letters = city.board(int(piece.name[:4]), int(piece.name[5:]), gap, "TOKEN CITY {year}")
+    return {"grey": body, "white": letters}
+
+
+def check_volumes(project: Path, parts: list[ProjectPart]) -> None:
+    """Check colour, shape bounds and Z split of every exported volume."""
+    actual = read_parts(project) or []
+    with zipfile.ZipFile(project) as file:
+        nodes = ET.fromstring(file.read("Metadata/model_settings.config")).findall(".//part")
+    for part, mesh, node in zip(parts, actual, nodes, strict=True):
+        attr = {m.get("key"): m.get("value") for m in node.findall("metadata")}
+        if (
+            attr.get("name") != part.name
+            or attr.get("extruder") != str(part.filament)
+            or not np.allclose(mesh.bounds, [part.vertices.min(0), part.vertices.max(0)], atol=0.01)
+        ):
+            raise ValueError(f"Sliced volume changed: {part.name}")
+
+
+def generate(args, folder: Path, run, say) -> dict:
+    """Run the real prepare pipeline separately on every packed plate."""
+    import prepare
+    import results
+    import slice as cli
+
+    days = schedule(args.period, args.daily)
+    gap = results.calibrated_gap(args.use_fit, "H2D") if args.use_fit else 0.3
+    months = sorted({key[:7] for key in days})
+    pieces = [Piece(k, *city.BOARD_SIZE) for k in months] + [
+        Piece(k, city.TOWER, city.TOWER, city.FOOT + d["height_mm"]) for k, d in days.items()
+    ]
+    _, library, _ = cli.load_library(as_json=False)
+    if library is None:
+        raise ValueError("Need Studio with H2D profiles")
+    left, front, right, back = reach(library.flatten("machine", "Bambu Lab H2D 0.4 nozzle"))
+    plates = pack(pieces, (left + 20, front + 16, right - 20, back - 16), GAP, (185, 265, 250, 316))
+    summary = dict(period=args.period, synthetic=not args.daily, gap_mm=gap, days=days, boards={}, plates=[])
+    for number, plate in enumerate(plates, 1):
+        stem = folder / f"{args.period}-{number}"
+        volumes = []
+        for p in plate:
+            centre = [p.x + p.width / 2, p.y + p.depth / 2, 0.0]
+            (days if p.name in days else summary["boards"]).setdefault(p.name, {}).update(
+                plate=number, xy_mm=centre[:2]
+            )
+            for color, shape in solids(p, days, gap).items():
+                volumes.append((p.name, color, shape.translate(centre)))
+        palette = [key for key in PALETTE if any(c == key for _, c, _ in volumes)]
+        parts = [
+            ProjectPart(f"{name}-{color}", *from_solid(shape), palette.index(color) + 1)
+            for name, color, shape in volumes
+        ]
+        model = stem.with_suffix(".3mf")
+        model.write_bytes(write_project(parts, [PALETTE[c][0] for c in palette], stem.name))
+        layout = stem.with_suffix(".layout.json")
+        layout.write_text(
+            json.dumps(dict(gap=GAP, tower=len(palette) > 1, parts=list(map(asdict, plate)))), encoding="utf-8"
+        )
+        card = stem.with_suffix(".json")
+        size = [
+            max(p.box[2] for p in plate) - min(p.x for p in plate),
+            max(p.box[3] for p in plate) - min(p.y for p in plate),
+            max(p.height for p in plate),
+        ]
+        card.write_text(
+            json.dumps(dict(name=stem.name, printer="H2D", bodies=len(plate), size_mm=size, nozzle=0.4)),
+            encoding="utf-8",
+        )
+        options = [
+            str(model),
+            "--card",
+            str(card),
+            "--layout",
+            str(layout),
+            "--plate",
+            "Textured PEI Plate",
+            "--set",
+            "support_type=tree(auto)",
+            "--filaments",
+            *[PALETTE[c][1] for c in palette],
+            "--nozzle-map",
+            ",".join(PALETTE[c][2] for c in palette),
+            "--tower-xy",
+            "191",
+            "273",
+        ]
+        if args.ams_snapshot:
+            options.extend(["--ams-snapshot", str(args.ams_snapshot)])
+        if args.ams:
+            options.append("--ams")
+        result = run(prepare.main, options, args) or {}
+        project = Path(result.get("project_file", folder / f"{stem.name}_sliced.3mf"))
+        check_volumes(project, parts)
+        summary["plates"].append(dict(project=str(project), pieces=len(plate), volumes=len(parts), result=result))
+    manifest = folder / f"{args.period}-assembly.json"
+    summary["output_file"] = str(manifest)
+    manifest.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    say(f"{len(pieces)} pieces. Assembly (estimated days marked): {manifest}")
+    return summary

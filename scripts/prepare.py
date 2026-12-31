@@ -82,6 +82,7 @@ def build_parser():
     ams.add_argument("--ams", action="store_true", help="check loaded trays via read-only MQTT")
     ams.add_argument("--ams-snapshot", type=Path, help="offline redacted print report JSON")
     p.add_argument("--open", choices=("project","print"), help="launch Studio after success only")
+    p.add_argument("--layout", type=Path, help="verify planned piece positions and clearance")
     materials.options(p)
     return p
 
@@ -204,7 +205,11 @@ def prepare(args, card, printer, cli, template, say):
     from risk import saved_bond
 
     nozzle = args.nozzle or (card.nozzle if card else None) or 0.4
+    from bambu_studio_ai.mesh.topology import body_labels
+    from bambu_studio_ai.prepare.batch import finish_plate
     mesh = check_model(args.model, card, nozzle, say)
+    count, _ = body_labels(mesh)
+    batch = count > 1 or args.layout
     poses = find_poses(mesh, printer, 1 if args.model.suffix.lower() == ".3mf" else args.orientations)
     with tempfile.TemporaryDirectory(prefix="bsa_prepare_") as scratch:
         say(f"🔪 Slicing {len(poses)} orientation(s) with Bambu Studio ...")
@@ -214,13 +219,29 @@ def prepare(args, card, printer, cli, template, say):
         if not trials:
             raise NotPrintable(["Bambu Studio could not slice it: " + problems[0]],
                                "Read the message; usually a wall is too thin or the part too large.")
+        if batch:
+            trials = [trial for trial in trials if trial.supports=="none"]
+            if not trials:
+                raise NotPrintable(["Multi-piece support removal is unverified."], "Prepare separately.")
         bond = saved_bond(trials[0].sliced)
         if any(trial.supports != "none" for trial in trials):
             say("🔍 Calculating whether the supports come off without breaking it (1-3 minutes) ...")
         best, judged = choose(trials, lambda trial: analyse(trial.sliced, bond, presses=0))
         for option in judged:
             say(f"   {'➤' if option is best else ' '} {describe(option)}")
-        result = finish(args, best, judged, bond, say)
+        if batch:
+            try:
+                result = finish_plate(best.trial, count, template.machine, max(TWO_LINES*nozzle,
+                    (card.min_wall_mm if card else None) or 0), args.layout, args.output_dir or args.model.parent, args.model.stem)
+            except (ValueError, KeyError, TypeError, IndexError) as exc:
+                raise NotPrintable([f"Plate audit failed: {exc}"], "Check each piece and tower clearance.") from exc
+            result.update(chosen=option_dict(best), options=list(map(option_dict, judged)))
+            say(f"Geometry checked: {count}/{count}. See {result['risk']['page']}")
+            for note in result["warnings"]:
+                say(note)
+            say(f"➡️ Use this file: {result['print_ready_file']}")
+        else:
+            result = finish(args, best, judged, bond, say)
     if template.materials:
         result["filament_profiles"]=template.materials.names
         result["nozzles"]=dict(best.trial.nozzles)
