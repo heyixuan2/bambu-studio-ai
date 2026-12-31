@@ -59,3 +59,20 @@ def test_actual_wipe_tower_overrides_plan(tmp_path, monkeypatch):
     monkeypatch.setattr("bambu_studio_ai.prepare.batch.load_mesh", lambda path: SimpleNamespace(mesh=mesh))
     with pytest.raises(ValueError, match="tower clearance"):
         audit(project, 1, MACHINE, 0.84, None)
+
+
+def test_registration_keeps_touching_colours_and_rejects_moved_part(tmp_path):
+    from bambu_studio_ai.color.bambu_3mf import ProjectPart, write_project
+    from bambu_studio_ai.prepare.batch import registered
+
+    def make(file, shift):
+        base = trimesh.creation.box([8, 8, 4])
+        top = trimesh.creation.box([4, 4, 2]).apply_translation([shift, 0, 3])
+        parts = [ProjectPart("base", base.vertices, base.faces, 1), ProjectPart("top", top.vertices, top.faces, 2)]
+        file.write_bytes(write_project(parts, ["#FFFFFF", "#AA0011"], "tower"))
+        return file
+
+    original = make(tmp_path / "source.3mf", 0)
+    assert len(pieces(registered(original, make(tmp_path / "rounding.3mf", 0.00001)))) == 1
+    with pytest.raises(ValueError, match="geometry"):
+        registered(original, make(tmp_path / "moved.3mf", 0.1))

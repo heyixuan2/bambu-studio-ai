@@ -99,13 +99,13 @@ def add_result(args):
         "support_type": prediction.get("supports"),
     }
     if args.fit:
-        entry["fit"]=args.fit
-    for field in ("measured_gap","tested_gap"):
-        value=getattr(args,field)
+        entry["fit"] = args.fit
+    for field in ("measured_gap", "tested_gap"):
+        value = getattr(args, field)
         if value is not None:
             if not 0 <= value <= 5:
                 raise ValueError("Expected total clearance in mm (0 to 5)")
-            entry[field+"_mm"]=value
+            entry[field + "_mm"] = value
     prints.append(entry)
     write_private_json(str(_file("prints.json")), prints)
     if args.json:
@@ -120,10 +120,15 @@ def calibrated_gap(number, printer):
     prints = _read("prints.json", [])
     if not 1 <= number <= len(prints):
         raise ValueError("Unknown print number")
-    entry=prints[number-1]
-    gap=entry.get("tested_gap_mm")
-    if (entry.get("printer")!=printer or not entry.get("printed") or entry.get("fit")!="good"
-            or gap is None or not 0.1 <= gap <= 0.5):
+    entry = prints[number - 1]
+    gap = entry.get("tested_gap_mm")
+    if (
+        entry.get("printer") != printer
+        or not good(entry)
+        or entry.get("fit") != "good"
+        or type(gap) not in (int, float)
+        or not 0.1 <= gap <= 0.5
+    ):
         raise ValueError("Select a successful good fit for this printer with tested gap 0.1–0.5 mm")
     return gap
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
@@ -22,7 +23,6 @@ PALETTE = {
     "white": ("#FFFFFF", "Bambu PLA Tough+", "2"),
     "grey": ("#898989", "Generic PLA", "2"),
 }
-GAP = 6.0
 
 
 def schedule(period: str, source: Path | None) -> dict:
@@ -51,7 +51,7 @@ def schedule(period: str, source: Path | None) -> dict:
                 raise ValueError(f"Invalid tokens or estimated flag for {key}")
             days[key].update(tokens=record["tokens"], estimated=record["estimated"])
     else:
-        days[key].update(estimated=True, tokens=1000)
+        days[max(days)].update(estimated=True, tokens=1000)
     peaks = set()
     for month in range(first, first + 3):
         eligible = [key for key, d in days.items() if int(key[5:7]) == month and not d["estimated"]]
@@ -60,7 +60,7 @@ def schedule(period: str, source: Path | None) -> dict:
         peaks.add(max(eligible, key=lambda key: days[key]["tokens"]))
     maximum = max(1, max(d["tokens"] for d in days.values()))
     for key, d in days.items():
-        d.update(peak=key in peaks, height_mm=max(5.4, round(400 * math.sqrt(d["tokens"] / maximum)) * 0.2))
+        d.update(peak=key in peaks, height_mm=max(5.4, round(400 * math.sqrt(d["tokens"] / maximum)) / 5))
     return days
 
 
@@ -99,7 +99,7 @@ def generate(args, folder: Path, run, say) -> dict:
     import slice as cli
 
     days = schedule(args.period, args.daily)
-    gap = results.calibrated_gap(args.use_fit, "H2D") if args.use_fit else 0.3
+    gap = results.calibrated_gap(args.use_fit, "H2D") if args.use_fit is not None else 0.3
     months = sorted({key[:7] for key in days})
     pieces = [Piece(k, *city.BOARD_SIZE) for k in months] + [
         Piece(k, city.TOWER, city.TOWER, city.FOOT + d["height_mm"]) for k, d in days.items()
@@ -108,8 +108,11 @@ def generate(args, folder: Path, run, say) -> dict:
     if library is None:
         raise ValueError("Need Studio with H2D profiles")
     left, front, right, back = reach(library.flatten("machine", "Bambu Lab H2D 0.4 nozzle"))
-    plates = pack(pieces, (left + 20, front + 16, right - 20, back - 16), GAP, (185, 265, 250, 316))
+    spacing = getattr(args, "spacing", 6.0)
+    plates = pack(pieces, (left + 20, front + 16, right - 20, back - 16), spacing, (185, 265, 250, 316))
     summary = dict(period=args.period, synthetic=not args.daily, gap_mm=gap, days=days, boards={}, plates=[])
+    if sorted(p.name for plate in plates for p in plate) != sorted([*months, *days]):
+        raise ValueError("Missing or duplicated assembly pieces")
     for number, plate in enumerate(plates, 1):
         stem = folder / f"{args.period}-{number}"
         volumes = []
@@ -129,7 +132,7 @@ def generate(args, folder: Path, run, say) -> dict:
         model.write_bytes(write_project(parts, [PALETTE[c][0] for c in palette], stem.name))
         layout = stem.with_suffix(".layout.json")
         layout.write_text(
-            json.dumps(dict(gap=GAP, tower=len(palette) > 1, parts=list(map(asdict, plate)))), encoding="utf-8"
+            json.dumps(dict(gap=spacing, tower=len(palette) > 1, parts=list(map(asdict, plate)))), encoding="utf-8"
         )
         card = stem.with_suffix(".json")
         size = [
@@ -155,20 +158,69 @@ def generate(args, folder: Path, run, say) -> dict:
             *[PALETTE[c][1] for c in palette],
             "--nozzle-map",
             ",".join(PALETTE[c][2] for c in palette),
-            "--tower-xy",
-            "191",
-            "273",
+            *(["--tower-xy", "191", "273"] if len(palette) > 1 else []),
         ]
         if args.ams_snapshot:
             options.extend(["--ams-snapshot", str(args.ams_snapshot)])
         if args.ams:
             options.append("--ams")
-        result = run(prepare.main, options, args) or {}
+        result = run(prepare.main, options, argparse.Namespace(json=True))
         project = Path(result.get("project_file", folder / f"{stem.name}_sliced.3mf"))
         check_volumes(project, parts)
-        summary["plates"].append(dict(project=str(project), pieces=len(plate), volumes=len(parts), result=result))
+        coverage = check_paths(project, days, number, palette)
+        summary["plates"].append(
+            dict(project=str(project), pieces=len(plate), volumes=len(parts), paths=coverage, result=result)
+        )
+        say(f"Plate {number}: {len(plate)} pieces, {coverage['layers']} layers. See {result['risk']['page']}")
+        say(f"➡️ Use this file: {result['print_ready_file']}")
     manifest = folder / f"{args.period}-assembly.json"
     summary["output_file"] = str(manifest)
     manifest.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     say(f"{len(pieces)} pieces. Assembly (estimated days marked): {manifest}")
     return summary
+
+
+def check_paths(project: Path, days: dict, number: int, palette: list[str]) -> dict:
+    """Check outer-wall extrusion for every tower layer in Studio's 0.2 mm output."""
+    selected = {key: d for key, d in days.items() if d.get("plate") == number}
+    seen = {key: set() for key in selected}
+    cells = {}
+    for key, d in selected.items():
+        x, y = d["xy_mm"]
+        for i in range(int(x - 6) // 12, int(x + 6) // 12 + 1):
+            for j in range(int(y - 6) // 12, int(y + 6) // 12 + 1):
+                cells.setdefault((i, j), []).append(key)
+    layer = 0
+    tool = None
+    outer = False
+    movement = re.compile(rb"G1 X([0-9.]+) Y([0-9.]+) E([0-9.]+)")
+    with zipfile.ZipFile(project) as archive, archive.open("Metadata/plate_1.gcode") as lines:
+        for line in lines:
+            if line.startswith(b"; Z_HEIGHT: "):
+                z = float(line.split()[-1])
+                layer = round(z * 5)
+                if not math.isclose(z, layer / 5, abs_tol=0.001):
+                    raise ValueError("Unexpected layer height")
+            elif line.startswith(b"T"):
+                change = re.match(rb"T([0-9]+)\b", line)
+                if change:
+                    # T indexes the project palette from zero, never a nozzle or AMS tray.
+                    index = int(change[1])
+                    tool = palette[index] if index < len(palette) else None
+            elif line.startswith(b"; FEATURE:"):
+                outer = line.strip() == b"; FEATURE: Outer wall"
+            elif outer and (move := movement.match(line)) and float(move[3]) > 0:
+                x, y = float(move[1]), float(move[2])
+                for key in cells.get((int(x) // 12, int(y) // 12), []):
+                    day = selected[key]
+                    cx, cy = day["xy_mm"]
+                    if max(abs(cx - x), abs(cy - y)) <= 6:
+                        expected = "yellow" if day["peak"] and layer > round(city.FOOT * 5) else "white"
+                        if tool != expected:
+                            raise ValueError(f"{key}: expected {expected} at layer {layer}, saw {tool}")
+                        seen[key].add(layer)
+    for key, d in selected.items():
+        required = set(range(1, 1 + round((d["height_mm"] + city.FOOT) * 5)))
+        if seen[key] != required:
+            raise ValueError(f"{key}: missing or extra tower layers {sorted(required ^ seen[key])[:8]}")
+    return {"layers": layer, "white_feet": len(seen), "yellow_bodies": sum(d["peak"] for d in selected.values())}

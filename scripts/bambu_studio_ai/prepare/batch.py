@@ -17,11 +17,17 @@ import trimesh
 
 from ..mesh import diagnose, load_mesh
 from ..mesh.thickness import check_wall_thickness
+from ..mesh.threemf import read_parts
 from ..mesh.topology import body_labels
-from ..slicing.multicolor import points_mm
+from ..slicing.materials import MODEL, parse_xml
+from ..slicing.multicolor import points_mm, project_colours
 from ..slicing.profiles import Profile, strings
 from .trials import Trial
 
+_CORNERS = 4
+_AXIS_VALUES = 2
+_SMALL_MM = 5.0
+_EXPORT_TOLERANCE = 0.02
 Rect = tuple[float, float, float, float]
 
 
@@ -32,7 +38,9 @@ def reach(machine: Profile) -> Rect:
         *(points_mm(p.split(",")) for p in strings(machine, "extruder_printable_area") if p),
     ]
     for area in areas:
-        if len(set(area)) != 4 or any(len(set(axis)) != 2 for axis in zip(*area)):
+        if len(set(area)) != _CORNERS or any(
+            len(set(axis)) != _AXIS_VALUES for axis in zip(*area, strict=True)
+        ):
             raise ValueError("Requires rectangular tool reach")
     return (
         max(min(x for x, _ in a) for a in areas),
@@ -86,29 +94,7 @@ def pack(
         raise ValueError("Expected unique pieces and a positive gap")
     if not inside(bed, bed):
         raise ValueError("Empty build area")
-    plates: list[list[Piece]] = []
-    for item in sorted(items, key=lambda p: (-p.width, -p.depth)):
-        if not all(math.isfinite(v) and v > 0 for v in (item.width, item.depth, item.height)):
-            raise ValueError("Invalid piece size")
-        for plate in [*plates, []]:
-            # A new column starts at the right edge. Existing columns grow upward.
-            columns = {p.x: max(q.box[3] for q in plate if q.x == p.x) + gap for p in plate}
-            columns[max((p.box[2] + gap for p in plate), default=bed[0])] = bed[1]
-            for x, y in columns.items():
-                candidate = replace(item, x=x, y=y)
-                if not inside(candidate.box, bed):
-                    continue
-                if reserve and clearance(candidate.box, reserve) < gap:
-                    continue
-                if not plate:
-                    plates.append(plate)
-                plate.append(candidate)
-                break
-            else:
-                continue
-            break
-        else:
-            raise ValueError(f"{item.name} cannot fit without scaling")
+    plates = _columns(items, bed, gap, reserve)
     for plate in plates:
         dx = (bed[2] - max(p.box[2] for p in plate)) / 2
         dy = (bed[3] - max(p.box[3] for p in plate)) / 2
@@ -149,27 +135,89 @@ def inspect_part(part: trimesh.Trimesh, wall: float) -> dict[str, Any]:
     risks: list[str] = []
     if thickness.status != "pass":
         risks.append(thickness.summary)
-    if min(x, y) < 5:
+    if min(x, y) < _SMALL_MM:
         risks.append("small footprint")
     if z > 5 * min(x, y):
         risks.append("tall and slender; check adhesion")
-    return dict(
-        size_mm=[x, y, z], wall=thickness.status, thin_pct=thickness.thin_area_pct, risks=risks
+    return {
+        "size_mm": [x, y, z],
+        "wall": thickness.status,
+        "thin_pct": thickness.thin_area_pct,
+        "risks": risks,
+    }
+
+
+@dataclass(frozen=True)
+class Inspection:
+    """The source geometry and optional planned positions of a plate."""
+
+    source: Path
+    layout: Path | None
+
+
+def _assignments(path: Path) -> list[tuple[str, str]]:
+    with zipfile.ZipFile(path) as archive:
+        nodes = parse_xml(archive.read(MODEL)).findall(".//part")
+    result: list[tuple[str, str]] = []
+    for node in nodes:
+        fields = {
+            m.attrib["key"]: m.attrib["value"]
+            for m in node.findall("metadata")
+            if "key" in m.attrib
+        }
+        result.append((fields["name"], fields["extruder"]))
+    return result
+
+
+def registered(source: Path, project: Path) -> trimesh.Trimesh:
+    """Check all triangles before reusing the original colour interfaces for analysis.
+
+    Studio recentres each volume independently. Unioning those rounded positions can
+    create microscopic solids at letter edges or gaps between touching colours.
+    Require the same triangles and assignments under one common XY translation.
+    """
+    before = read_parts(source) or []
+    after = read_parts(project) or []
+    assignments = _assignments(source)
+    if (
+        not before
+        or not after
+        or len(assignments) != len(before)
+        or assignments != _assignments(project)
+    ):
+        raise ValueError("Missing or reassigned volumes")
+    offset = np.asarray(after[0].bounds[0], dtype=float) - np.asarray(
+        before[0].bounds[0], dtype=float
     )
+    offset[2] = 0.0
+    for i, (a, b) in enumerate(zip(before, after, strict=True), 1):
+        if a.triangles.shape != b.triangles.shape or not np.allclose(
+            np.asarray(a.triangles) + offset, b.triangles, rtol=0, atol=0.0001
+        ):
+            raise ValueError(f"Export changed geometry of volume {i}")
+    mesh = load_mesh(source).mesh
+    mesh.apply_translation(offset)
+    return mesh
 
 
 def audit(
-    project: Path, count: int, machine: Profile, wall: float, layout: Path | None
+    project: Path, count: int, machine: Profile, wall: float, inspection: Inspection | None
 ) -> dict[str, Any]:
     """Match every actual solid once. Never trust planned extents or tower position alone."""
-    parts = pieces(load_mesh(project).mesh)
+    layout = inspection.layout if inspection else None
+    mesh = (
+        registered(inspection.source, project)
+        if inspection and project_colours(inspection.source)
+        else load_mesh(project).mesh
+    )
+    parts = pieces(mesh)
     if len(parts) != count:
         raise ValueError(f"Expected {count} pieces; sliced project has {len(parts)}")
     bed = reach(machine)
     with zipfile.ZipFile(project) as z:
         data = json.loads(z.read("Metadata/plate_1.json"))
     towers = [rectangle(o["bbox"]) for o in data["bbox_objects"] if o["name"] == "wipe_tower"]
-    if not inside(tuple(data["bbox_all"]), bed) or any(not inside(t, bed) for t in towers):
+    if not inside(rectangle(data["bbox_all"]), bed) or any(not inside(t, bed) for t in towers):
         raise ValueError("Sliced plate outside common reach")
     expected: dict[str, Piece] = {}
     gap = 0.0
@@ -185,6 +233,11 @@ def audit(
             or len(towers) != int(spec["tower"])
         ):
             raise ValueError("Invalid layout count, spacing or prime tower")
+    max_z = min(
+        float(str(machine["printable_height"])),
+        *(float(h) for h in strings(machine, "extruder_printable_height") if h),
+        math.inf,
+    )
     rows: list[dict[str, Any]] = []
     boxes: list[Rect] = []
     for i, part in enumerate(parts, 1):
@@ -192,17 +245,17 @@ def audit(
         box: Rect = (x, y, r, b)
         name = str(i)
         if layout:
-            (name,) = [
+            matches = [
                 k
                 for k, p in expected.items()
-                if max(abs(a - c) for a, c in zip((*box, h), (*p.box, p.height))) < 0.02
+                if max(abs(a - c) for a, c in zip((*box, h), (*p.box, p.height), strict=True))
+                < _EXPORT_TOLERANCE
             ]
+            if len(matches) != 1:
+                raise ValueError(f"Expected one planned part at {box}, found {len(matches)}")
+            name = matches[0]
             del expected[name]
-        if (
-            not inside(box, bed)
-            or abs(z) > 0.02
-            or h > float(str(machine["printable_height"])) + 0.01
-        ):
+        if not inside(box, bed) or abs(z) > _EXPORT_TOLERANCE or h > max_z + 0.01:
             raise ValueError(f"{name}: outside bed or floating")
         if any(
             clearance(box, other) < gap - 0.001 for other in [*towers, *(boxes if layout else [])]
@@ -213,41 +266,45 @@ def audit(
         if row["wall"] in ("fail", "skipped"):
             raise ValueError(f"{name} at {box}: {row['risks']}")
         rows.append(dict(name=name, box=box, **row))
-    return dict(
-        parts=rows,
-        checked=len(rows),
-        expected=count,
-        reach=bed,
-        towers=towers,
-        tower_gap_mm=min((clearance(box, t) for box in boxes for t in towers), default=None),
-        strength_verified=False,
-        reason="Individual load and joint strength unverified: single-body solver.",
-    )
+    return {
+        "parts": rows,
+        "checked": len(rows),
+        "expected": count,
+        "reach": bed,
+        "towers": towers,
+        "tower_gap_mm": min((clearance(box, t) for box in boxes for t in towers), default=None),
+        "strength_verified": False,
+        "reason": "Individual load and joint strength unverified: single-body solver.",
+    }
 
 
 def page_for(path: Path, report: dict[str, Any]) -> None:
     """A local inspection table, including the limits of the calculation."""
     rows = "".join(
-        f"<tr><td>{html.escape(p['name'])}<td>{p['box']}<td>{p['wall']}<td>{html.escape(', '.join(p['risks']))}"
+        f"<tr><td>{html.escape(p['name'])}<td>{p['box']}"
+        f"<td>{p['wall']}<td>{html.escape(', '.join(p['risks']))}"
         for p in report["parts"]
     )
     path.write_text(
-        f"<!doctype html><meta charset=utf-8><title>Plate inspection</title><h1>Geometry {report['checked']}/{report['expected']}</h1><p>{report['reason']}</p><table><tr><th>Piece<th>XY mm<th>Wall<th>Risks{rows}</table>",
+        f"<!doctype html><meta charset=utf-8><title>Plate inspection</title>"
+        f"<h1>Geometry {report['checked']}/{report['expected']}</h1><p>{report['reason']}</p>"
+        f"<table><tr><th>Piece<th>XY mm<th>Wall<th>Risks{rows}</table>",
         encoding="utf-8",
     )
 
 
-def finish_plate(
+def finish_plate(  # noqa: PLR0913 (output path and optional layout)
     trial: Trial,
     count: int,
     machine: Profile,
     wall: float,
-    layout: Path | None,
-    folder: Path,
-    name: str,
+    destination: Path,
+    *,
+    inspection: Inspection | None = None,
 ) -> dict[str, Any]:
     """Publish only support-free plates whose actual geometry passed inspection."""
-    report = audit(trial.sliced, count, machine, wall, layout)
+    report = audit(trial.sliced, count, machine, wall, inspection)
+    folder, name = destination.parent, destination.name
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / f"{name}_risk.html"
     page_for(page, report)
@@ -257,16 +314,45 @@ def finish_plate(
     shutil.copyfile(trial.print_ready, ready)
     notes = [*trial.estimate.warnings, report["reason"]]
     notes.extend(f"{p['name']}: {', '.join(p['risks'])}" for p in report["parts"] if p["risks"])
-    return dict(
-        ready=True,
-        print_ready_file=str(ready),
-        project_file=str(project),
-        risk=dict(report, page=str(page)),
-        warnings=notes,
-    )
+    return {
+        "ready": True,
+        "print_ready_file": str(ready),
+        "project_file": str(project),
+        "risk": dict(report, page=str(page)),
+        "warnings": notes,
+    }
 
 
 def rectangle(values: Sequence[float]) -> Rect:
     """Validate a Studio XY rectangle."""
     x, y, r, b = map(float, values)
     return x, y, r, b
+
+
+def _columns(
+    items: Sequence[Piece], bed: Rect, gap: float, reserve: Rect | None
+) -> list[list[Piece]]:
+    plates: list[list[Piece]] = []
+    for item in sorted(items, key=lambda p: (-p.width, -p.depth)):
+        if not all(math.isfinite(v) and v > 0 for v in (item.width, item.depth, item.height)):
+            raise ValueError("Invalid piece size")
+        for plate in [*plates, []]:
+            # A new column starts at the right edge. Existing columns grow upward.
+            columns = {p.x: max(q.box[3] for q in plate if q.x == p.x) + gap for p in plate}
+            columns[max((p.box[2] + gap for p in plate), default=bed[0])] = bed[1]
+            for x, y in columns.items():
+                candidate = replace(item, x=x, y=y)
+                if not inside(candidate.box, bed):
+                    continue
+                if reserve and clearance(candidate.box, reserve) < gap:
+                    continue
+                if not plate:
+                    plates.append(plate)
+                plate.append(candidate)
+                break
+            else:
+                continue
+            break
+        else:
+            raise ValueError(f"{item.name} cannot fit without scaling")
+    return plates

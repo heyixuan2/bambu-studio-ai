@@ -89,6 +89,7 @@ def build_parser():
     source=q.add_mutually_exclusive_group(required=True)
     source.add_argument("--synthetic",action="store_true")
     source.add_argument("--daily",type=Path,help="explicit daily totals and estimate flags")
+    q.add_argument("--spacing", type=positive_number, default=6.0, help="minimum piece spacing in mm")
     q.add_argument("--use-fit",type=int,help="1-based print number from results.py show")
     ams=q.add_mutually_exclusive_group()
     ams.add_argument("--ams",action="store_true")

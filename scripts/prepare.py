@@ -97,7 +97,7 @@ def main(argv=None):
     def fail(message, code, kind="failed"):
         return report_failure(message, code, as_json=args.json, kind=kind)
 
-    for path in filter(None, (args.model, args.card)):
+    for path in filter(None, (args.model, args.card, args.layout)):
         if not path.is_file():
             return fail(f"File not found: {path}", EXIT_CONFIG, "not_found")
     try:
@@ -146,12 +146,12 @@ def handoff(args, result, say):
         for note in result["ams"]:
             say(note)
     if args.open:
-        path = result["project_file" if args.open=="project" else "print_ready_file"]
+        path = result["project_file" if args.open == "project" else "print_ready_file"]
         ok, message = bambu.open_in_bambu_studio(path)
         result["opened"] = path if ok else None
         say(message)
         if not ok:
-            result["error"]={"type":"open_failed","message":message}
+            result["error"] = {"type": "open_failed", "message": message}
             return EXIT_FAILED
     return EXIT_OK
 
@@ -161,18 +161,18 @@ def inventory_check(args, project):
     from common import load_config
     from bambu_studio_ai.printer.inventory import compare, demands
     import xml.etree.ElementTree as ET
-    hint="Check AMS manually or supply --ams-snapshot (redacted print JSON)."
+    hint = "Check AMS manually or supply --ams-snapshot (redacted print JSON)."
     try:
         if args.ams_snapshot:
-            report=json.loads(args.ams_snapshot.read_text(encoding="utf-8"))
+            report = json.loads(args.ams_snapshot.read_text(encoding="utf-8"))
         elif args.ams:
-            settings=bambu.printer_settings(load_config())
+            settings = bambu.printer_settings(load_config())
             if settings.missing():
                 return ["Printer not configured; see configure.py show. "+hint]
-            report=bambu.read_report(settings)
+            report = bambu.read_report(settings)
         else:
             return ["Offline. Use --ams for read-only status. "+hint]
-        return compare(report.get("print",report),demands(project))
+        return compare(report.get("print", report), demands(project))
     except (bambu.PrinterConnectionError, ImportError, OSError, ValueError, TypeError, KeyError,
             OverflowError, AttributeError, ET.ParseError, zipfile.BadZipFile):
         return ["AMS unavailable or incomplete. "+hint]
@@ -206,10 +206,10 @@ def prepare(args, card, printer, cli, template, say):
 
     nozzle = args.nozzle or (card.nozzle if card else None) or 0.4
     from bambu_studio_ai.mesh.topology import body_labels
-    from bambu_studio_ai.prepare.batch import finish_plate
+    from bambu_studio_ai.prepare.batch import Inspection, finish_plate
     mesh = check_model(args.model, card, nozzle, say)
     count, _ = body_labels(mesh)
-    batch = count > 1 or args.layout
+    batch = count > 1 or args.layout is not None
     poses = find_poses(mesh, printer, 1 if args.model.suffix.lower() == ".3mf" else args.orientations)
     with tempfile.TemporaryDirectory(prefix="bsa_prepare_") as scratch:
         say(f"🔪 Slicing {len(poses)} orientation(s) with Bambu Studio ...")
@@ -220,7 +220,7 @@ def prepare(args, card, printer, cli, template, say):
             raise NotPrintable(["Bambu Studio could not slice it: " + problems[0]],
                                "Read the message; usually a wall is too thin or the part too large.")
         if batch:
-            trials = [trial for trial in trials if trial.supports=="none"]
+            trials = [trial for trial in trials if trial.supports == "none"]
             if not trials:
                 raise NotPrintable(["Multi-piece support removal is unverified."], "Prepare separately.")
         bond = saved_bond(trials[0].sliced)
@@ -231,8 +231,10 @@ def prepare(args, card, printer, cli, template, say):
             say(f"   {'➤' if option is best else ' '} {describe(option)}")
         if batch:
             try:
-                result = finish_plate(best.trial, count, template.machine, max(TWO_LINES*nozzle,
-                    (card.min_wall_mm if card else None) or 0), args.layout, args.output_dir or args.model.parent, args.model.stem)
+                wall = max(TWO_LINES * nozzle, (card.min_wall_mm if card else None) or 0)
+                destination = (args.output_dir or args.model.parent) / args.model.stem
+                result = finish_plate(best.trial, count, template.machine, wall, destination,
+                                      inspection=Inspection(args.model, args.layout))
             except (ValueError, KeyError, TypeError, IndexError) as exc:
                 raise NotPrintable([f"Plate audit failed: {exc}"], "Check each piece and tower clearance.") from exc
             result.update(chosen=option_dict(best), options=list(map(option_dict, judged)))
@@ -243,8 +245,8 @@ def prepare(args, card, printer, cli, template, say):
         else:
             result = finish(args, best, judged, bond, say)
     if template.materials:
-        result["filament_profiles"]=template.materials.names
-        result["nozzles"]=dict(best.trial.nozzles)
+        result["filament_profiles"] = template.materials.names
+        result["nozzles"] = dict(best.trial.nozzles)
         for i,name in enumerate(template.materials.names,1):
             say(f"   Project {i}: {name} {best.trial.nozzles.get(i, '')}")
     remember(result, printer, say)
@@ -379,9 +381,9 @@ def option_dict(option):
         "supports": trial.supports,
         "support_g": round(trial.support_g, 2),
         "print_time_s": round(trial.estimate.print_time_s),
-        "filament_g": round(trial.estimate.filament_g, 1),
+        "filament_g": round(trial.estimate.filament_g, 2),
         "filaments": [{"slot": use.slot, "color": trial.colours[use.slot - 1],
-                       "grams": round(use.grams, 1), "nozzle": trial.nozzles.get(use.slot)}
+                       "filament_id": use.filament_id, "grams": round(use.grams, 2), "nozzle": trial.nozzles.get(use.slot)}
                       for use in trial.estimate.filaments if use.slot <= len(trial.colours)],
         "verdict": option.verdict,
         "breaks_above_mpa": option.weakest_mpa and float(f"{option.weakest_mpa:.3g}"),

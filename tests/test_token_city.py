@@ -206,3 +206,33 @@ def test_quarter_excludes_estimated_record_and_keeps_white_foot():
         volumes = quarter.solids(Piece(key, 12, 12, 80), days, .3)
         assert volumes["yellow"].bounding_box()[2] == pytest.approx(4.8)
         assert volumes["white"].bounding_box()[5] == pytest.approx(4.8)
+
+
+@pytest.mark.slicer
+def test_real_h2d_quarter(capsys):
+    from bambu_studio_ai.slicing import find_cli
+    if find_cli() is None:
+        pytest.skip("Requires Bambu Studio with H2D profiles")
+    code, result, log = run(capsys, "quarter", "2026-Q4", "--synthetic")
+    assert code == 0, (result, log)
+    plate, = result["plates"]
+    assert plate["pieces"] == 95 and plate["volumes"] == 101
+    assert plate["paths"] == {"layers": 424, "white_feet": 92, "yellow_bodies": 3}
+    actual = plate["result"]
+    assert actual["nozzles"] == {"1": "left", "2": "right", "3": "right"}
+    assert actual["risk"]["checked"] == 95 and actual["risk"]["tower_gap_mm"] >= 6
+    assert not actual["risk"]["strength_verified"]
+    assert actual["chosen"]["filament_g"] > 0 and actual["chosen"]["print_time_s"] > 0
+
+
+def test_wrong_tool_at_the_foot_is_rejected(tmp_path):
+    import quarter
+    import zipfile
+
+    project = tmp_path / "wrong.3mf"
+    with zipfile.ZipFile(project, "w") as z:
+        z.writestr("Metadata/plate_1.gcode",
+                   "T0 H-1\n; Z_HEIGHT: 0.2\n; FEATURE: Outer wall\nG1 X9 Y10 E0.2\n")
+    days = {"day": {"plate": 1, "xy_mm": [10, 10], "height_mm": 8, "peak": True}}
+    with pytest.raises(ValueError, match="expected white"):
+        quarter.check_paths(project, days, 1, ["yellow", "white"])
