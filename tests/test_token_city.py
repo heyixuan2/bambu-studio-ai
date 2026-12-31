@@ -224,6 +224,7 @@ def test_real_h2d_quarter(capsys):
     assert "/Users/" not in page and "https:" not in page
     data = json.loads(page.split("const DATA = ")[1].split(";\n")[0])
     view, = data["plates"]
+    assert view["synthetic"] and "合成样例" in page
     assert len(view["parts"]) == 95 and len(view["sections"]) == 101
     sockets = [part["assembly"] for part in view["parts"] if "assembly" in part]
     assert len(sockets) == 92 and sum(d["peak"] for d in sockets) == 3

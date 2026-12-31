@@ -33,6 +33,8 @@ def test_two_volumes_are_one_selectable_piece(tmp_path, monkeypatch):
     preview.write_page(out, [plate, other])
     page = out.read_text(encoding="utf-8")
     assert all(key not in page for key in ("private", "https:", "http:", "src=", "href="))
+    assert "左转 30 度" in page and "右转 30 度" in page and "水平角度" in page
+    assert "requestAnimationFrame" not in page
     assert page.count("<canvas") == 1 and page.count("const DATA = ") == 1
     data = json.loads(page.split("const DATA = ")[1].split(";\n")[0])
     assert data["plates"] == [plate, other]

@@ -189,11 +189,14 @@ def assembly_preview(summary: dict, folder: Path) -> Path:
     for plate in summary["plates"]:
         result = plate["result"]
         view = plate_data(Path(plate["project"]), result["risk"])
+        view["synthetic"] = summary["synthetic"]
         for item in view["parts"]:
             day = summary["days"].get(item["name"])
             if day:
                 item["assembly"] = {k: day[k] for k in ("row", "column", "peak", "estimated")}
                 item["assembly"]["foot"] = city.FOOT
+        if len(summary["plates"]) > 1:
+            write_page(Path(result["preview_file"]), [view])
         views.append(view)
     if len(views) == 1:
         preview = Path(summary["plates"][0]["result"]["preview_file"])

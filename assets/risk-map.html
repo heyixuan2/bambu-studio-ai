@@ -125,6 +125,11 @@ function draw() {
   if (scene) paint();
 }
 function paint() {
+  // Keep the model between the controls and the report on narrow screens.
+  const narrow = innerWidth <= 900;
+  const top = narrow ? $("#modes").getBoundingClientRect().bottom + 4 : 0;
+  canvas.style.top = top + "px";
+  canvas.style.height = narrow ? Math.max(1, $("#card").getBoundingClientRect().top - top) + "px" : "100%";
   const ratio = Math.min(devicePixelRatio || 1, 2);
   const width = canvas.clientWidth * ratio | 0, height = canvas.clientHeight * ratio | 0;
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -167,7 +172,7 @@ function paint() {
   if (!target) return;
   const at = place(target), w = away - at[2];
   pin.style.left = (focus / aspect * at[0] / w + 1) / 2 * canvas.clientWidth + "px";
-  pin.style.top = (1 - focus * at[1] / w) / 2 * canvas.clientHeight + "px";
+  pin.style.top = top + (1 - focus * at[1] / w) / 2 * canvas.clientHeight + "px";
 }
 
 function force(newton) {

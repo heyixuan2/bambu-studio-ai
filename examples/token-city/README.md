@@ -87,7 +87,7 @@ python3 examples/token-city/token_city.py --json quarter 2026-Q4 --synthetic
 
 Open the returned `preview_file` in a browser first. Each plate shares one canvas across
 all its pieces. When the job spans plates the top-level page embeds them together with
-plate navigation. Rotate by dragging, zoom with the wheel, or select a date to isolate
+plate navigation. Use the left/right buttons for 30° turns or drag to rotate. Zoom with the wheel or select a date to isolate
 its geometry. Orange highlights flag geometry for review, including slender towers.
 Use the assembly manifest for estimated days and socket locations. Review the warnings
 and ask before opening either Studio file. Only the operator starts the print.

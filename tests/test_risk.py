@@ -77,6 +77,7 @@ def test_json_and_page(tmp_path, capsys):
     assert "➡️ Open this page" in out.err
     data = json.loads(re.search(r"^const DATA = (.*);$", page, re.M).group(1))
     assert data["push"] is None and len(data["parts"]) == result["supports"] == 1
+    assert "requestAnimationFrame" not in page and "if (scene) paint();" in page
     # Nothing on the page may load from the network.
     assert not re.search(r"(src|href)=|https?://", page)
 
