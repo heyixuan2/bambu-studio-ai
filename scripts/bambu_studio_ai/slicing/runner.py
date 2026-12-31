@@ -47,7 +47,7 @@ from bambu_studio_ai.slicing.multicolor import (
 from bambu_studio_ai.slicing.nozzles import record_nozzles
 from bambu_studio_ai.slicing.print_ready import write_print_ready
 from bambu_studio_ai.slicing.profiles import Profile
-from bambu_studio_ai.slicing.settings import changed_process, check_project
+from bambu_studio_ai.slicing.settings import SettingsError, changed_process, check_project
 
 from . import materials
 
@@ -201,6 +201,8 @@ def run_slice(cli: Sequence[str], job: SliceJob) -> SliceResult:
         shutil.move(str(project), job.output)
         if job.print_ready:
             shutil.move(str(ready), job.print_ready)
+    except SettingsError:
+        raise
     except (ValueError, KeyError, TypeError, ET.ParseError, zipfile.BadZipFile) as exc:
         raise SliceError(f"Cannot verify project: {exc}") from exc
     finally:

@@ -61,7 +61,8 @@ def resolve(args: argparse.Namespace, library: ProfileLibrary, machine: str) -> 
         or profile.get("printer_model") != "Bambu Lab H2D"
     ):
         raise ResolveError("Expected one H2D extruder (1 left, 2 right) per filament")
-    tower: tuple[float, ...] = tuple(float(v) for v in (args.tower_xy or []))
+    coordinates: list[float] = args.tower_xy or []
+    tower = tuple(coordinates)
     if tower and (not sides or any(not 0 <= v < 1000 for v in tower)):
         raise ResolveError("Tower placement requires a valid nozzle map and coordinates")
     return Materials(
