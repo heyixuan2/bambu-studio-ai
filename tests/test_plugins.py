@@ -52,3 +52,11 @@ def test_codex_gets_a_pointer_to_the_real_skill():
     assert target and (folder / target.group(1)).resolve() == ROOT / "SKILL.md"
     for key in ("name", "description"):
         assert _frontmatter(pointer, key) == _frontmatter(ROOT / "SKILL.md", key)
+
+
+def test_first_contact_exposes_local_cli_and_preview_before_open():
+    entry = (ROOT / "SKILL.md").read_text(encoding="utf-8")[:2400]
+    assert entry.index("doctor.py") < entry.index("preview_file") < entry.index("bambu.py")
+    for folder in MANIFESTS:
+        description = _load(f"{folder}/plugin.json")["description"]
+        assert "doctor.py --json" in description and "HTML" in description

@@ -51,10 +51,14 @@ _BEAD = np.dtype(
 )  # fmt: skip
 
 
-def write_risk_map(report: RiskReport, name: str, path: Path) -> None:
+def write_risk_map(
+    report: RiskReport, name: str, path: Path, meta: dict[str, object] | None = None
+) -> None:
     """Write the page for ``report`` to ``path``; ``name`` is shown as its title."""
     page = _TEMPLATE.read_text(encoding="utf-8")
-    data = json.dumps(_page_data(report, name), ensure_ascii=False).replace("</", "<\\/")
+    data = json.dumps(dict(_page_data(report, name), plate=meta), ensure_ascii=False).replace(
+        "</", "<\\/"
+    )
     page = page.replace(_TITLE_MARK, html.escape(name)).replace(_DATA_MARK, data)
     path.write_text(page, encoding="utf-8")
 

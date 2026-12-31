@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 import json
 import math
 import shutil
@@ -22,6 +21,7 @@ from ..mesh.topology import body_labels
 from ..slicing.materials import MODEL, parse_xml
 from ..slicing.multicolor import points_mm, project_colours
 from ..slicing.profiles import Profile, strings
+from .preview import plate_data, write_page
 from .trials import Trial
 
 _CORNERS = 4
@@ -269,6 +269,7 @@ def audit(
     return {
         "parts": rows,
         "checked": len(rows),
+        "wall_mm": wall,
         "expected": count,
         "reach": bed,
         "towers": towers,
@@ -276,21 +277,6 @@ def audit(
         "strength_verified": False,
         "reason": "Individual load and joint strength unverified: single-body solver.",
     }
-
-
-def page_for(path: Path, report: dict[str, Any]) -> None:
-    """A local inspection table, including the limits of the calculation."""
-    rows = "".join(
-        f"<tr><td>{html.escape(p['name'])}<td>{p['box']}"
-        f"<td>{p['wall']}<td>{html.escape(', '.join(p['risks']))}"
-        for p in report["parts"]
-    )
-    path.write_text(
-        f"<!doctype html><meta charset=utf-8><title>Plate inspection</title>"
-        f"<h1>Geometry {report['checked']}/{report['expected']}</h1><p>{report['reason']}</p>"
-        f"<table><tr><th>Piece<th>XY mm<th>Wall<th>Risks{rows}</table>",
-        encoding="utf-8",
-    )
 
 
 def finish_plate(  # noqa: PLR0913 (output path and optional layout)
@@ -307,7 +293,8 @@ def finish_plate(  # noqa: PLR0913 (output path and optional layout)
     folder, name = destination.parent, destination.name
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / f"{name}_risk.html"
-    page_for(page, report)
+    report["slice_warnings"] = len(trial.estimate.warnings)
+    write_page(page, [plate_data(trial.sliced, report)])
     project = folder / f"{name}_sliced.3mf"
     ready = folder / f"{name}_sliced.gcode.3mf"
     shutil.copyfile(trial.sliced, project)
@@ -316,6 +303,7 @@ def finish_plate(  # noqa: PLR0913 (output path and optional layout)
     notes.extend(f"{p['name']}: {', '.join(p['risks'])}" for p in report["parts"] if p["risks"])
     return {
         "ready": True,
+        "preview_file": str(page.resolve()),
         "print_ready_file": str(ready),
         "project_file": str(project),
         "risk": dict(report, page=str(page)),

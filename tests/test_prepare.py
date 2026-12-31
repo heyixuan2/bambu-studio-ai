@@ -138,6 +138,9 @@ def test_a_good_part_gives_both_files_and_the_page(tmp_path, capsys, fake_slicer
     assert code == 0 and result["ready"] is True
     assert (tmp_path / "part_sliced.gcode.3mf").read_bytes() == b"ready"
     assert (tmp_path / "part_sliced.3mf").is_file() and (tmp_path / "part_risk.html").is_file()
+    assert result["preview_file"] == str((tmp_path / "part_risk.html").resolve())
+    page = Path(result["preview_file"]).read_text(encoding="utf-8")
+    assert "单件打印预览" in page and str(tmp_path) not in page
     assert result["chosen"]["verdict"] == "ok" and result["chosen"]["support_g"] > 0
     assert [job.settings["support_type"] for job in seen] == ["tree(auto)", "normal(auto)"]
     # One orientation, as modelled: Bambu Studio gets the user's own file, not a copy.
@@ -226,6 +229,10 @@ def test_a_real_slice_from_card_to_print_file(tmp_path, capsys):
     # Lying on the shelf or the plate it needs no supports, and that must win.
     assert result["chosen"]["supports"] == "none"
     assert Path(result["print_ready_file"]).stat().st_size > 10_000
+    page = Path(result["preview_file"]).read_text(encoding="utf-8")
+    plate = json.loads(page.split("const DATA = ")[1].split(";\n")[0])["plate"]
+    assert plate["grams"] > 0 and plate["seconds"] > 0
+    assert plate["materials"][0]["side"] == "单"
 
 
 def test_slice_trials_reports_failures_by_name(tmp_path, fake_slicer):

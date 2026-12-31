@@ -313,6 +313,7 @@ def finish(args, best, judged, bond, say):
     import risk
     from bambu_studio_ai.strength.analysis import add_pushes, analyse
     from bambu_studio_ai.strength.place import describe_place
+    from bambu_studio_ai.prepare.preview import single_summary
     from bambu_studio_ai.strength.risk_map import write_risk_map
 
     folder = args.output_dir or args.model.parent
@@ -320,7 +321,7 @@ def finish(args, best, judged, bond, say):
     name, trial = args.model.stem, best.trial
     report = add_pushes(best.report, trial.sliced) if best.report else analyse(trial.sliced, bond)
     page = folder / f"{name}_risk.html"
-    write_risk_map(report, name, page)
+    write_risk_map(report, "单件打印预览", page, single_summary(trial.sliced, len(trial.estimate.warnings)))
     for line in risk.explain(report):
         say(line)
     if best.verdict == "breaks":
@@ -341,16 +342,17 @@ def finish(args, best, judged, bond, say):
     project, ready = folder / f"{name}_sliced.3mf", folder / f"{name}_sliced.gcode.3mf"
     shutil.copyfile(trial.sliced, project)
     shutil.copyfile(trial.print_ready, ready)
+    say(f"Preview before opening Studio: {page.resolve()}")
     say(f"✅ Ready: {trial.name}, "
         f"{slicing_cli.format_duration(trial.estimate.print_time_s)}, {trial.estimate.filament_g:.0f} g")
     if len(trial.colours) > 1:
         say("   " + slicing_cli.describe_filaments(trial.estimate, trial.colours, trial.nozzles))
     say(f"   To change something first, open {project}")
-    say(f"   Where it is weak: {page}")
     say("   After printing, record how it went: scripts/results.py add")
     say(f"➡️ Use this file: {ready}")
     return {
         "ready": True,
+        "preview_file": str(page.resolve()),
         "print_ready_file": str(ready),
         "project_file": str(project),
         "chosen": option_dict(best),

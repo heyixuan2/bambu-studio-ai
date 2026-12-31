@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>打印预览 · 整盘检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 system-ui,"PingFang SC",sans-serif;color:#1c3233;background:#f4f6f5;font-variant-numeric:tabular-nums}button,input,select{font:inherit;color:inherit;border:1px solid #d9e0df;border-radius:9px;background:white;padding:7px 12px;cursor:pointer}button:hover{background:#e2f0eb}button:focus-visible,input:focus-visible{outline:3px solid #55b198}button[aria-pressed=true],button.active{background:#123e39;color:white;border-color:#123e39}button:disabled{opacity:.4;pointer-events:none}b,strong{font-weight:630}small,.sub{color:#587071;font-size:12px}header,.row,.tools,.legend,.metrics,.mat,.actions{display:flex;align-items:center;gap:10px}header{padding:16px 3%;background:white;border-bottom:1px solid #dde4e2}header strong{font-size:19px;letter-spacing:.03em}.logo{width:34px;height:34px;background:#0e7962;border-radius:10px;color:white;display:grid;place-items:center}.spacer{flex:1}main{margin:auto;width:min(96%,1560px);padding:17px 0 24px}
+.metrics{padding:0 6px 18px;gap:clamp(20px,5vw,80px)}.metrics b{display:block;font-size:clamp(18px,2.1vw,29px);line-height:1.3;letter-spacing:-.04em}.metrics span{color:#607674;font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:16px}.panel,aside{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 2px 8px #153e340a}
+.stage{position:relative;background:radial-gradient(ellipse at 48% 45%,#f7faf9,#dce6e4);height:clamp(440px,62vh,840px)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.tools,.legend,.actions,#tag{position:absolute;z-index:1}.tools{top:14px;left:14px;gap:2px;padding:4px;background:white;border-radius:12px}.tools button{border:none}.actions{right:14px;bottom:14px;gap:5px}.actions button{min-width:34px;padding:6px 10px}.legend{left:15px;bottom:16px;background:#ffffffed;border-radius:9px;padding:8px 10px;font-size:12px;flex-wrap:wrap;gap:6px}.swatch{width:11px;height:11px;display:inline-block;border-radius:4px;border:1px solid #18383126;flex:none}
+#hint{position:absolute;right:18px;top:23px;color:#52706d;font-size:12px;pointer-events:none}#tag{background:#143f39;color:white;border-radius:8px;padding:6px 10px;pointer-events:none;white-space:nowrap;font-size:12px;transform:translate(-50%,-100%);box-shadow:0 3px 12px #0002}
+section{padding:16px 19px}.mat{padding:7px 0;gap:8px;font-size:13px}.mat b{margin-left:auto}.mat .swatch{width:16px;height:16px}h2{font-size:16px;margin:0 0 7px}.note{background:#fff4de;color:#85501b;border-radius:11px;padding:11px 13px;font-size:13px}.note b{display:block;margin-bottom:3px}.focus{border-bottom:1px solid #e7ebea}.focus p{font-size:13px;margin:7px 0}.focus button{padding:4px 9px;font-size:12px}.flag{color:#ad521b}.list{overflow:auto;max-height:clamp(205px,34vh,580px);margin-top:9px;padding-right:2px}.list button{display:flex;text-align:left;align-items:center;gap:8px;width:100%;border-radius:8px;border:none;padding:9px 8px;font-size:13px}.list small{margin-left:auto}.list .active small{color:#d8e9e6}
+#query{width:100%;margin-top:7px;cursor:text}.list i{height:8px;width:8px;border-radius:50%;background:#99aeae}.list .warn i{background:#e97d42}.list .peak i{outline:2px solid #f1c533;outline-offset:1px}footer{font-size:13px;color:#536b68;margin:16px 5px;display:flex;flex-wrap:wrap;gap:12px}#nav{display:flex;gap:4px;flex-wrap:wrap}#nav button{padding:4px 9px}#status{font-size:12px}.compact{font-size:12px;padding:4px 8px}
+@media(max-width:1040px){.workspace{grid-template-columns:minmax(0,1fr) 294px;gap:10px}#hint{display:none}.stage{height:58vh;min-height:430px}.legend{bottom:58px}.metrics{justify-content:space-between;gap:8px}.mat{flex-wrap:wrap}}
+@media(max-width:820px){.workspace{display:block}aside{margin-top:12px}.stage{height:clamp(380px,61vh,660px)}.legend{bottom:15px}header{flex-wrap:wrap;gap:8px}.metrics{padding-bottom:12px}.metrics b{font-size:18px}.metrics span{font-size:11px}header strong{font-size:17px}.list{max-height:290px}}
+@media(max-width:610px){.legend{bottom:57px;max-width:93%}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr}.metrics div:last-child{grid-column:span 2}.stage{height:450px}.mat small{font-size:11px}.mat{font-size:12px}header .sub{display:none}main{padding-top:10px}.actions{left:14px;right:auto}.tools button{font-size:13px;padding:6px 10px}section{padding:14px}}
+</style>
+<header><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 8 12 3 22 8 12 13Z M2 12 12 17 22 12 M2 16 12 21 22 16"/></svg></div><strong>打印预览</strong><span class="sub" id="printer"></span><div class="spacer"></div><nav id="nav"></nav><span id="status">离线预览 · 未发送</span></header>
+<main><div class="metrics" id="metrics"></div>
+<div class="workspace"><div class="panel"><div class="stage">
+<div class="tools"><button id="model">模型</button><button id="risk">风险分布</button><button id="top">俯视</button></div><span id="hint">拖动旋转　滚轮缩放　点选零件</span>
+<canvas id="view" aria-label="切片工程三维模型"></canvas><div id="tag" hidden></div>
+<div class="legend" id="legend"></div><div class="actions"><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset">整盘复位</button></div>
+</div><section><h2>耗材与喷嘴</h2><div id="materials"></div><small id="plate"></small></section></div>
+<aside><section class="focus"><div class="row"><h2 id="title"></h2><span class="spacer"></span><button id="highest">定位最高件</button></div>
+<div id="detail"></div><div class="note" id="note"></div></section>
+<section><div class="row"><b id="counter"></b><div class="spacer"></div><button id="filter" class="compact">仅看提示</button></div>
+<input type="search" id="query" placeholder="搜索日期、底板或零件编号" aria-label="搜索零件"><div class="list" id="list"></div></section></aside></div>
+<footer><b>仅供打印前核对</b>未计算单件受力、插接和拆支撑强度。几何提示不代表实测压力或承重能力。请核对设备、料槽和空板，再由本人启动打印。</footer></main>
+<script>
+const DATA = /*PLATES*/null;
+window.addEventListener("error",e=>document.getElementById("legend").textContent="渲染失败 "+e.message);
+const $=id=>document.getElementById(id), view=$('view'),ctx=view.getContext('2d'),fmt=n=>Number(n).toFixed(2).replace(/\.?0+$/,'');
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let plate,parts,meshes,selected=-1,mode='model',angles,scale,only=false,pick,high,centre,span;
+function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function dot(c){return '<span class="swatch" style="background:'+(/^#[0-9a-f]{6}$/i.test(c)?c:'#999')+'"></span>'}
+function label(p){return p.name.length===7&&p.name[4]==='-'?p.name+' 底板':p.name.length===10&&p.name[4]==='-'?p.name+' 塔':p.name}
+function mesh(s){
+ const raw=atob(s.data), packed=new Uint16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer), v=new Float32Array(packed.length);
+ for(let i=0;i<v.length;i++)v[i]=s.origin[i%3]+s.step*packed[i];
+ const light=new Float32Array(v.length/9);
+ for(let i=0;i<v.length;i+=9){
+  let a=v[i+3]-v[i],b=v[i+4]-v[i+1],c=v[i+5]-v[i+2],d=v[i+6]-v[i],e=v[i+7]-v[i+1],f=v[i+8]-v[i+2];
+  const x=b*f-c*e,y=c*d-a*f,z=a*e-b*d;
+  light[i/9]=.74+(-.17*x+.08*y+.26*z)/(Math.hypot(x,y,z)||1);
+ }
+ const mat=plate.materials.find(m=>m.index===s.material);
+ return {v,light,id:s.piece,color:rgb(mat?.color||'#b1c8c2')};
+}
+function load(n){
+ plate=DATA.plates[n];parts=plate.parts;meshes=plate.sections.map(mesh);
+ high=parts.reduce((a,b,i)=>b.size[2]>parts[a].size[2]?i:a,0);
+ $('nav').replaceChildren(...DATA.plates.map((p,i)=>{let b=document.createElement('button');b.textContent='第 '+(i+1)+' 盘 · '+p.parts.length+' 件';b.onclick=()=>load(i);b.setAttribute('aria-pressed',i===n);return b}));
+ $('printer').textContent=plate.printer+'　·　'+plate.diameters.join(' / ')+' mm';
+ let t=Math.round(plate.seconds/60);
+ $('metrics').innerHTML=[['几何覆盖',parts.length+' / '+plate.expected],['预计时间',Math.floor(t/60)+'h '+t%60+'m'],['预计耗材',fmt(plate.grams)+' g'],['几何提示',parts.filter(p=>p.alert).length+' 件'],['擦料塔净距',plate.gap==null?'无擦料塔':fmt(plate.gap)+' mm']].map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
+ $('materials').innerHTML=plate.materials.map(m=>'<div class="mat">'+dot(m.color)+'<span>'+escapeText(m.name)+'</span><small>'+escapeText(m.id)+'</small><span>'+m.side+'喷嘴</span><b>'+fmt(m.grams)+' g</b></div>').join('');
+ $('plate').textContent=plate.printer+' · '+(plate.bed==='Textured PEI Plate'?'纹理 PEI':plate.bed)+' · 层高 '+plate.layer+' mm · 本盘无支撑'+(plate.warnings?' · 切片提示 '+plate.warnings+' 条，详见输出报告':'');
+ $('query').value='';only=false;select(-1);
+}
+function select(i){
+ selected=i;angles=[-.38,.98];scale=1;
+ let p=parts[i],h=parts[high].size[2],r=plate.reach;
+ centre=p?[(p.box[0]+p.box[2])/2,(p.box[1]+p.box[3])/2,p.size[2]/2]:[(r[0]+r[2])/2,(r[1]+r[3])/2,h*.4];
+ span=p?Math.hypot(...p.size)*1.18:Math.max(r[2]-r[0],r[3]-r[1])*1.42;
+ $('title').textContent=p?label(p):'整盘检查';
+ const total=parts.filter(a=>a.alert).length;
+ const limit=parts[0].limit;
+ $('detail').innerHTML=p?'<p>'+p.size.map(fmt).join(' × ')+' mm</p><p>中心 XY　'+centre.slice(0,2).map(fmt).join(' / ')+' mm<br>高宽比　'+fmt(p.ratio)+'　·　薄壁面积 '+(p.thin==null?'未测':fmt(p.thin)+'%')+'</p><p>'+plate.materials.filter(m=>plate.sections.some(s=>s.piece===i&&s.material===m.index)).map(m=>dot(m.color)+' '+escapeText(m.id)).join('　')+'</p>':'<p>最高 '+fmt(h)+' mm　·　最大高宽比 '+fmt(Math.max(...parts.map(a=>a.ratio)))+'</p><p>已检查摆位、间距和逐件壁厚。<br>支撑拆除无需评估。本盘未生成支撑。</p>';
+ if(p?.assembly){
+  const d=p.assembly,info=document.createElement('p');
+  info.textContent='装配 · 月历第 '+d.row+' 行第 '+d.column+' 列（左上起） · 白脚 '+fmt(d.foot)+' mm'+
+    (d.peak?' · 月峰黄身':' · 白身')+(d.estimated?' · 估值，未参与月峰选择':'');
+  $('detail').append(info);
+ }
+ $('note').innerHTML='<b>'+(p?(p.alert?'需复核':'未触发几何提示'):total+' 件需复核')+'</b>'+(p&&p.ratio>5?'高宽比超过 5，检查底部附着和顶部晃动。':p&&Math.min(...p.size.slice(0,2))<5?'底面短边小于 5 mm，检查附着。':p&&p.wall!=='pass'?'薄壁占比偏高，请检查局部壁厚。':p?'受力与插接松紧未验证。':'点选零件查看位置。细高件请检查底部附着。')+'<br>壁厚抽样'+(limit?'阈值 '+fmt(limit)+' mm':'')+' · 高宽比提示阈值 5';
+ $('tag').hidden=!p;list();draw();
+}
+function list(){
+ const q=$('query').value.toLowerCase(),nodes=[];
+ parts.forEach((p,i)=>{
+  if(only&&!p.alert||!label(p).toLowerCase().includes(q))return;
+  let b=document.createElement('button');b.className=(i===selected?'active ':'')+(p.alert?'warn ':'')+(plate.sections.some(s=>s.piece===i&&s.material===1&&plate.materials[0].id==='GFA01')?'peak':'');
+  b.innerHTML='<i></i>'+escapeText(label(p))+'<small>'+fmt(p.size[2])+' mm</small>';b.onclick=()=>select(i);nodes.push(b)
+ });
+ $('list').replaceChildren(...nodes);$('counter').textContent='零件 · '+nodes.length+' / '+parts.length;$('filter').setAttribute('aria-pressed',only);
+}
+function draw(){paint()}
+// Orthographic software rasterizer. A per-pixel depth and piece ID also enable picking
+// on embedded browsers without WebGL. Geometry comes from the exported triangles.
+function paint(){
+
+ const dpr=Math.min(devicePixelRatio||1,1.65,1500/view.clientWidth),w=view.width=Math.round(view.clientWidth*dpr),h=view.height=Math.round(view.clientHeight*dpr);
+ if(!w||!h)return;
+ const [a,b]=angles,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),s=Math.min(w,h-70*dpr)/span*scale;
+ const [cx,cy,cz]=centre,ox=w/2,oy=h/2;
+ function at(x,y,z){x-=cx;y-=cy;z-=cz;return [ox+s*(ca*x-sa*y),oy-s*((sa*x+ca*y)*sb+cb*z)]}
+ function path(box,z=0){
+  let [l,t,r,u]=box;ctx.beginPath();
+  for(let [x,y] of [[l,t],[l,u],[r,u],[r,t]])ctx.lineTo(...at(x,y,z));ctx.closePath();
+ }
+ if(selected<0){
+  let rect=plate.reach;path(rect);ctx.shadowBlur=16*dpr;ctx.shadowColor='#16343545';ctx.shadowOffsetY=7*dpr;ctx.fillStyle='#455f60';ctx.fill();ctx.shadowColor='transparent';
+  ctx.strokeStyle='#70908c';ctx.lineWidth=dpr;ctx.stroke();
+  ctx.lineWidth=.6*dpr;ctx.strokeStyle='#ffffff26';
+  for(let k=0;k<2;k++)for(let j=rect[k]+20;j<rect[k+2];j+=20){
+   ctx.beginPath();ctx.moveTo(...(k?at(rect[0],j,0):at(j,rect[1],0)));ctx.lineTo(...(k?at(rect[2],j,0):at(j,rect[3],0)));ctx.stroke()
+  }
+  for(let p of parts){path(p.box);ctx.fillStyle='#172d3166';ctx.fill()}
+  for(let tower of plate.towers){path(tower);ctx.fillStyle='#90d4ee66';ctx.fill();ctx.strokeStyle='#97efff';ctx.setLineDash([5,3]);ctx.lineWidth=1.6*dpr;ctx.stroke();ctx.setLineDash([])}
+ }
+ const image=ctx.getImageData(0,0,w,h),buf=image.data,depth=new Float32Array(w*h).fill(-Infinity);pick=new Int32Array(w*h).fill(-1);
+ const tri=new Float64Array(9);
+ for(let obj of meshes){
+  const {v,id,light}=obj;
+  if(selected>=0&&id!==selected)continue;
+  const color=mode==='risk'?rgb(parts[id].alert?'#f78a4d':'#acc9c6'):obj.color;
+  for(let n=0;n<v.length;n+=9){
+   for(let j=0;j<9;j+=3){
+    let x=v[n+j]-cx,y=v[n+j+1]-cy,z=v[n+j+2]-cz,q=sa*x+ca*y;
+    tri[j]=ox+s*(ca*x-sa*y);tri[j+1]=oy-s*(q*sb+z*cb);tri[j+2]=-q*cb+z*sb
+   }
+   let x0=tri[0],y0=tri[1],z0=tri[2],dx=tri[3]-x0,dy=tri[4]-y0,ex=tri[6]-x0,ey=tri[7]-y0,A=dx*ey-dy*ex;
+   if(A>=-1e-6)continue;
+   const x1=Math.max(0,Math.ceil(Math.min(x0,tri[3],tri[6]))),x2=Math.min(w-1,Math.floor(Math.max(x0,tri[3],tri[6]))),
+   y1=Math.max(0,Math.ceil(Math.min(y0,tri[4],tri[7]))),y2=Math.min(h-1,Math.floor(Math.max(y0,tri[4],tri[7])));
+   let lum=light[n/9],R=color[0]*lum,G=color[1]*lum,B=color[2]*lum;
+   for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
+    let u=((x-x0)*ey-(y-y0)*ex)/A;if(u<0||u>1)continue;
+    let t=((y-y0)*dx-(x-x0)*dy)/A;if(t<0||t+u>1)continue;
+    let z=z0+u*(tri[5]-z0)+t*(tri[8]-z0),k=y*w+x;
+    if(z<=depth[k])continue;
+    depth[k]=z;pick[k]=id;let off=k*4;buf[off]=R;buf[off+1]=G;buf[off+2]=B;buf[off+3]=255
+   }
+  }
+ }
+ ctx.putImageData(image,0,0);
+ if(selected>=0){
+  let p=parts[selected],target=p.ratio>5||Math.min(...p.size.slice(0,2))<5?0:p.size[2];
+  let [x,y]=at(cx,cy,target);
+  ctx.beginPath();ctx.arc(x,y,5*dpr,0,Math.PI*2);ctx.fillStyle=p.alert?'#e66c2b':'#14816c';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2*dpr;ctx.stroke();
+  $('tag').textContent=target===0?'底部附着 · Z 0 mm' :'顶部 · Z '+fmt(target)+' mm';
+  $('tag').style.left=Math.max(75,Math.min(view.clientWidth-75,x/dpr))+'px';$('tag').style.top=Math.max(95,Math.min(view.clientHeight-72,y/dpr-10))+'px'
+ }
+ $('legend').innerHTML=(mode==='risk'?dot('#f78a4d')+'需复核 '+dot('#acc9c6')+'无几何提示':dot('#3d5a59')+'共同可达区')+(plate.towers.length&&selected<0?dot('#90d4ee')+'擦料塔占地':'');
+ for(let m of ['model','risk'])$(m).setAttribute('aria-pressed',mode===m);
+}
+let drag;
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...angles]};
+view.onpointermove=e=>{if(!drag)return;angles=[drag[2]+(e.clientX-drag[0])*.008,Math.min(1.57,Math.max(.06,drag[3]+(e.clientY-drag[1])*.008))];draw()};
+view.onpointerup=e=>{if(drag&&pick&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){
+ const r=view.getBoundingClientRect(),i=pick[Math.floor((e.clientY-r.top)*view.height/r.height)*view.width+Math.floor((e.clientX-r.left)*view.width/r.width)];
+ if(i!=null)select(i)
+}drag=null};view.onpointercancel=()=>drag=null;
+function zoom(v){scale=Math.min(7,Math.max(.4,scale*v));draw()}
+view.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))};
+$('plus').onclick=()=>zoom(1.25);$('minus').onclick=()=>zoom(.8);$('reset').onclick=()=>select(-1);$('highest').onclick=()=>select(high);
+$('filter').onclick=()=>{only=!only;list()};$('query').oninput=list;
+$('top').onclick=()=>{angles=[0,Math.PI/2];draw()};
+for(let m of ['model','risk'])$(m).onclick=()=>{mode=m;draw()};
+new ResizeObserver(draw).observe(view);load(DATA.current);
+</script></html>
